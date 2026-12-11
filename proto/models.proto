@@ -2650,3 +2650,30 @@ message PaginationResponse {
     string next_page_token = 1;
     int32 total_count = 2;
 }
+
+// A Create schematic (.nbt) shown on a site: a catalog entry for builds that
+// players buy in game. Size, block count and materials are read from the file
+// by the uploader (NexusWeb) and stored with it.
+message Schematic {
+    int64 id = 1;
+    int64 site_id = 2;
+    string slug = 3;
+    string name = 4;
+    string description = 5;      // markdown
+    string price = 6;            // free text, e.g. "64 Brass Ingots"
+    string where_to_buy = 7;     // free text, e.g. "Spawn market, stall 4"
+    int64 image_asset_id = 8;    // optional screenshot (site asset)
+    int32 size_x = 9;
+    int32 size_y = 10;
+    int32 size_z = 11;
+    int32 block_count = 12;
+    // JSON array of {"id":"create:shaft","count":12}, most first.
+    string materials_json = 13;
+    bool published = 14;
+    int32 sort_order = 15;
+    string file_name = 16;
+    int64 file_size = 17;
+    google.protobuf.Timestamp created_at = 18;
+    google.protobuf.Timestamp updated_at = 19;
+    string category = 20;        // optional grouping, e.g. "Farms"
+}

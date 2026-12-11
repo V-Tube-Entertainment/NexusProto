@@ -886,6 +886,15 @@ service NexusService {
     rpc GetBlogSettings(GetBlogSettingsRequest) returns (BlogSettings);
     rpc UpsertBlogSettings(UpsertBlogSettingsRequest) returns (BlogSettings);
     rpc GetLiveSettings(GetLiveSettingsRequest) returns (LiveSettings);
+
+    // --- Schematics (Create .nbt catalog shown on sites) ---
+    rpc ListSchematics(ListSchematicsRequest) returns (ListSchematicsResponse);
+    rpc GetSchematic(GetSchematicRequest) returns (Schematic);
+    // Create when schematic.id is 0, else update. file empty keeps the stored file.
+    rpc SaveSchematic(SaveSchematicRequest) returns (Schematic);
+    rpc DeleteSchematic(DeleteSchematicRequest) returns (Empty);
+    // The stored .nbt bytes (for the web's 3D preview; not for public download).
+    rpc GetSchematicFile(GetSchematicFileRequest) returns (GetSchematicFileResponse);
     rpc UpsertLiveSettings(UpsertLiveSettingsRequest) returns (LiveSettings);
     rpc ListBlogPosts(ListBlogPostsRequest) returns (ListBlogPostsResponse);
     rpc GetBlogPost(GetBlogPostRequest) returns (BlogPost);
@@ -4596,4 +4605,28 @@ message ApplyInvSeeRequest {
     string kind = 2;
     bytes payload = 3;           // edited inventory, raw bytes, max 1 MiB
     string metadata_json = 4;
+}
+
+// --- Schematics ---
+
+message ListSchematicsRequest {
+    int64 site_id = 1;
+    bool include_unpublished = 2;
+}
+message ListSchematicsResponse { repeated Schematic schematics = 1; }
+message GetSchematicRequest {
+    int64 id = 1;
+    // Or look up by slug within a site.
+    int64 site_id = 2;
+    string slug = 3;
+}
+message SaveSchematicRequest {
+    Schematic schematic = 1;
+    bytes file = 2;              // gzip-compressed .nbt, max 3 MiB; empty keeps the current file
+}
+message DeleteSchematicRequest { int64 id = 1; }
+message GetSchematicFileRequest { int64 id = 1; }
+message GetSchematicFileResponse {
+    bytes file = 1;
+    string file_name = 2;
 }
