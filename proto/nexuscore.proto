@@ -1187,6 +1187,10 @@ message PlayerJoinResponse {
     JoinLeaveConfig join_leave_config = 4;
     repeated FirstJoinAction first_join_actions = 5;
     TabListConfig tab_list_config = 6;
+    // first_join under the network's first_join_scope: the player's first
+    // visit to this server (SERVER) or to the network (NETWORK). Use it for the
+    // first-join message; first_join_actions are only sent when it is true.
+    bool first_join_here = 7;
 }
 
 message PlayerLeaveRequest {

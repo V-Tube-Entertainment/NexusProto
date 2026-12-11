@@ -592,6 +592,9 @@ message JoinLeaveConfig {
     string leave_message = 4;
     string first_join_message = 5;
     bool enabled = 6;
+    // What counts as a first join: "NETWORK" (first visit to any server, the
+    // default) or "SERVER" (first visit to each server).
+    string first_join_scope = 7;
 }
 
 message FirstJoinAction {
