@@ -332,8 +332,22 @@ message PlayerChatSettings {
     string nickname = 5;
     string chat_color = 6;
     bool streamer_mode = 7;
+    // Legacy single-platform fields: NexusCore keeps them equal to the first
+    // entry of streaming_channels. A client that only knows these fields adds
+    // or updates that platform in the list when it saves.
     string streaming_platform = 8;  // "twitch" | "youtube" | "kick" | ""
     string platform_handle = 9;     // channel handle, no URL
+    // Every platform the player streams on at once, in the order they added
+    // them; one per platform. A client that sends this list replaces the
+    // stored one (and should set the legacy fields to its first entry).
+    repeated StreamingChannel streaming_channels = 10;
+}
+
+// StreamingChannel is one platform a streamer broadcasts on.
+message StreamingChannel {
+    string platform = 1;  // "twitch" | "youtube" | "kick"
+    string handle = 2;    // channel handle, no URL
+    string url = 3;       // derived watch URL (set by NexusCore, ignored on write)
 }
 
 // PlayerNotificationPrefs controls which in-game notifications a player receives.

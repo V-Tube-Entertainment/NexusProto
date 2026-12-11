@@ -1240,7 +1240,9 @@ message ChatMessageRequest {
     string sender_nickname = 8;
     string sender_chat_color = 9;
     bool sender_streamer = 10;
-    string sender_streamer_platform = 11;  // colors the LIVE badge per platform
+    // Platform(s) for the LIVE badge: one name, or several comma-separated
+    // ("twitch,youtube") for a multi-platform streamer, one dot each.
+    string sender_streamer_platform = 11;
     // Sender's rank prefix/suffix (LuckPerms meta or FTB Ranks name_format),
     // as MiniMessage. Placed around the name, or via {rank_prefix}/{rank_suffix}.
     string sender_prefix = 12;
@@ -1348,6 +1350,8 @@ message StreamerEntry {
     string handle = 4;
     string url = 5;          // derived watch URL
     string server_name = 6;  // current server the streamer is on
+    // Every platform they stream on; platform/handle/url above are the first.
+    repeated StreamingChannel channels = 7;
 }
 
 message UpdatePlayerNotificationPrefsRequest {
