@@ -939,6 +939,21 @@ message AuctionListing {
     google.protobuf.Timestamp expires_at = 14;
 }
 
+// An item owed to a player: an auction win, or an unsold auction item
+// returned to its seller. Collected in game with /auction claim.
+message ItemDelivery {
+    int64 id = 1;
+    string player_uuid = 2;
+    string material = 3;
+    int32 quantity = 4;
+    string item_meta_json = 5;        // as on the auction listing (may carry serialized item data)
+    string reason = 6;                // AUCTION_WON, AUCTION_RETURNED
+    string source_ref = 7;            // e.g. "auction:42"
+    string status = 8;                // PENDING, CLAIMED
+    google.protobuf.Timestamp created_at = 9;
+    string network_id = 10;
+}
+
 message AuctionBid {
     int64 id = 1;
     int64 listing_id = 2;

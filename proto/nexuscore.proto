@@ -652,6 +652,12 @@ service NexusService {
     rpc BuyNow(BuyNowRequest) returns (AuctionOperationResponse);
     rpc CancelAuction(CancelAuctionRequest) returns (AuctionOperationResponse);
     rpc ListAuctionListings(ListAuctionListingsRequest) returns (ListAuctionListingsResponse);
+    // Items owed to players (auction wins, unsold items returned).
+    rpc ListItemDeliveries(ListItemDeliveriesRequest) returns (ListItemDeliveriesResponse);
+    // Marks a delivery claimed; the server then gives the item, or calls
+    // ReleaseItemDelivery if it can't so the item stays collectable.
+    rpc ClaimItemDelivery(ClaimItemDeliveryRequest) returns (ItemDeliveryResponse);
+    rpc ReleaseItemDelivery(ReleaseItemDeliveryRequest) returns (ItemDeliveryResponse);
 
     // --- Tax & Limits ---
     rpc SetTaxConfig(SetTaxConfigRequest) returns (TaxConfig);
@@ -2858,6 +2864,11 @@ message AuctionOperationResponse { bool success = 1; string message = 2; double 
 message CancelAuctionRequest { int64 listing_id = 1; string uuid = 2; }
 message ListAuctionListingsRequest { string currency_code = 1; string material = 2; string status = 3; int32 page_size = 4; string page_token = 5; string seller_uuid = 6; string network_id = 7; }
 message ListAuctionListingsResponse { repeated AuctionListing listings = 1; string next_page_token = 2; int32 total_count = 3; }
+message ListItemDeliveriesRequest { string uuid = 1; int32 limit = 2; }
+message ListItemDeliveriesResponse { repeated ItemDelivery deliveries = 1; }
+message ClaimItemDeliveryRequest { int64 id = 1; string uuid = 2; string server_name = 3; }
+message ReleaseItemDeliveryRequest { int64 id = 1; string uuid = 2; }
+message ItemDeliveryResponse { bool success = 1; string message = 2; ItemDelivery delivery = 3; }
 
 // Tax & Limits
 message SetTaxConfigRequest { TaxConfig config = 1; }
