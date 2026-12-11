@@ -974,6 +974,7 @@ message EconomyTransaction {
     string source_server = 8;
     string initiated_by_uuid = 9;
     google.protobuf.Timestamp created_at = 10;
+    string username = 11; // player's last known name; empty if never seen
 }
 
 message CurrencyExchangeRate {
