@@ -1241,6 +1241,10 @@ message ChatMessageRequest {
     string sender_chat_color = 9;
     bool sender_streamer = 10;
     string sender_streamer_platform = 11;  // colors the LIVE badge per platform
+    // Sender's rank prefix/suffix (LuckPerms meta or FTB Ranks name_format),
+    // as MiniMessage. Placed around the name, or via {rank_prefix}/{rank_suffix}.
+    string sender_prefix = 12;
+    string sender_suffix = 13;
 }
 
 message ChatMessageResponse {
