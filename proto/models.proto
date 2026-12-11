@@ -341,6 +341,10 @@ message PlayerChatSettings {
     // them; one per platform. A client that sends this list replaces the
     // stored one (and should set the legacy fields to its first entry).
     repeated StreamingChannel streaming_channels = 10;
+    // Recording (not live): a "⬤ REC" badge in chat, tab and nametag. LIVE
+    // wins when both are on. Cleared on network leave like streamer_mode;
+    // never listed as live or announced.
+    bool recording_mode = 11;
 }
 
 // StreamingChannel is one platform a streamer broadcasts on.
