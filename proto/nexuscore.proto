@@ -845,6 +845,8 @@ service NexusService {
     rpc SearchPlayers(SearchPlayersRequest) returns (SearchPlayersResponse);
     rpc GetAlts(GetAltsRequest) returns (GetAltsResponse);
     rpc GetSessionHistory(GetSessionHistoryRequest) returns (GetSessionHistoryResponse);
+    // Play time split by server (backend name), live: includes the open segment.
+    rpc GetPlayerServerPlaytime(GetPlayerServerPlaytimeRequest) returns (GetPlayerServerPlaytimeResponse);
     rpc GetIpHistory(GetIpHistoryRequest) returns (GetIpHistoryResponse);
 
     // --- LuckPerms ---
@@ -2928,6 +2930,14 @@ message GetAltsRequest { string uuid = 1; }
 message GetAltsResponse { repeated AltLink alts = 1; }
 message GetSessionHistoryRequest { string uuid = 1; int32 page_size = 2; string page_token = 3; }
 message GetSessionHistoryResponse { repeated PlayerSession sessions = 1; string next_page_token = 2; int32 total_count = 3; }
+message GetPlayerServerPlaytimeRequest { string uuid = 1; }
+message ServerPlaytime {
+    string server_name = 1;
+    int64 playtime_seconds = 2;           // includes the current visit when online there
+    google.protobuf.Timestamp last_seen = 3;
+    bool current = 4;                     // the player is on this server right now
+}
+message GetPlayerServerPlaytimeResponse { repeated ServerPlaytime servers = 1; }
 message GetIpHistoryRequest { string uuid = 1; int32 page_size = 2; string page_token = 3; }
 message GetIpHistoryResponse { repeated PlayerIp ips = 1; string next_page_token = 2; }
 
