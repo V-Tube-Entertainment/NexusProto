@@ -847,6 +847,10 @@ service NexusService {
     rpc GetSessionHistory(GetSessionHistoryRequest) returns (GetSessionHistoryResponse);
     // Play time split by server (backend name), live: includes the open segment.
     rpc GetPlayerServerPlaytime(GetPlayerServerPlaytimeRequest) returns (GetPlayerServerPlaytimeResponse);
+    // Make the player's next join count as a first join again (first-join
+    // message and actions). server_name set: only for that server (matters
+    // under the SERVER first-join scope); empty: network-wide and every server.
+    rpc ResetFirstJoin(ResetFirstJoinRequest) returns (ResetFirstJoinResponse);
     rpc GetIpHistory(GetIpHistoryRequest) returns (GetIpHistoryResponse);
 
     // --- LuckPerms ---
@@ -2944,6 +2948,16 @@ message GetAltsResponse { repeated AltLink alts = 1; }
 message GetSessionHistoryRequest { string uuid = 1; int32 page_size = 2; string page_token = 3; }
 message GetSessionHistoryResponse { repeated PlayerSession sessions = 1; string next_page_token = 2; int32 total_count = 3; }
 message GetPlayerServerPlaytimeRequest { string uuid = 1; }
+message ResetFirstJoinRequest {
+    string uuid = 1;
+    string server_name = 2;   // empty = everywhere
+    string actor_uuid = 3;    // who ran it, for the audit log
+    string actor_name = 4;
+}
+message ResetFirstJoinResponse {
+    string username = 1;
+    int32 servers_cleared = 2; // per-server first-join records removed
+}
 message ServerPlaytime {
     string server_name = 1;
     int64 playtime_seconds = 2;           // includes the current visit when online there
