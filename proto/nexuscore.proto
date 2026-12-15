@@ -1408,6 +1408,10 @@ message DeleteChatMessageRequest {
     int64 id = 1;
     string deleter_uuid = 2;
     string reason = 3;
+    // Display name of whoever deleted it (e.g. the dashboard staff account). Optional:
+    // when empty NexusCore resolves deleter_uuid to a player name. Shown in the in-game
+    // "[Del] Message from X deleted by Y" staff notice.
+    string deleter_name = 4;
 }
 
 message GetChatAnalyticsRequest {
