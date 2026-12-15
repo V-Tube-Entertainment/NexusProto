@@ -4669,8 +4669,7 @@ message GetSchematicFileResponse {
 // ============================================================
 
 // One thing a login reward gives. CURRENCY is paid by NexusCore
-// (action_value = currency code, "" = the default currency; amount = how
-// much). The others run on the server the player joined, exactly like
+// (action_value = currency code, amount = how much). The others run on the server the player joined, exactly like
 // first-join actions: MESSAGE, COMMAND, GIVE_ITEM, GIVE_BOOK, OPEN_MENU.
 // Values may use {player}, {server}, {day}, {streak}, {name}.
 message LoginRewardEntry {
