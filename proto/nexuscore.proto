@@ -805,6 +805,21 @@ service NexusService {
     rpc GetRewardGrant(GetRewardGrantRequest) returns (RewardGrant);
     rpc ListRewardGrants(ListRewardGrantsRequest) returns (ListRewardGrantsResponse);
 
+    // --- Login rewards: daily streak tracks and timed events ---
+    rpc ListDailyRewardTracks(ListLoginRewardsRequest) returns (ListDailyRewardTracksResponse);
+    rpc SaveDailyRewardTrack(DailyRewardTrack) returns (DailyRewardTrack);
+    rpc DeleteDailyRewardTrack(DeleteLoginRewardRequest) returns (Empty);
+    rpc ListRewardEvents(ListLoginRewardsRequest) returns (ListRewardEventsResponse);
+    rpc SaveRewardEvent(RewardEvent) returns (RewardEvent);
+    rpc DeleteRewardEvent(DeleteLoginRewardRequest) returns (Empty);
+    // Called by a game server after a player joins it: claims every daily
+    // track and active event that targets the server and the player hasn't
+    // had yet (today, or for the event). NexusCore pays currency itself and
+    // returns the rest for the server to run.
+    rpc ClaimJoinRewards(ClaimJoinRewardsRequest) returns (ClaimJoinRewardsResponse);
+    // A player's streaks and the events running on a server (/rewards).
+    rpc GetLoginRewardStatus(ClaimJoinRewardsRequest) returns (LoginRewardStatus);
+
     // --- Plugin Schedules (Phase 5A) ---
     rpc CreatePluginSchedule(CreatePluginScheduleRequest) returns (PluginSchedule);
     rpc CancelPluginSchedule(CancelPluginScheduleRequest) returns (PluginSchedule);
@@ -4647,4 +4662,112 @@ message GetSchematicFileRequest { int64 id = 1; }
 message GetSchematicFileResponse {
     bytes file = 1;
     string file_name = 2;
+}
+
+// ============================================================
+// Login rewards
+// ============================================================
+
+// One thing a login reward gives. CURRENCY is paid by NexusCore
+// (action_value = currency code, "" = the default currency; amount = how
+// much). The others run on the server the player joined, exactly like
+// first-join actions: MESSAGE, COMMAND, GIVE_ITEM, GIVE_BOOK, OPEN_MENU.
+// Values may use {player}, {server}, {day}, {streak}, {name}.
+message LoginRewardEntry {
+    string action_type = 1;
+    string action_value = 2;
+    double amount = 3;
+}
+
+message LoginRewardDay {
+    int32 day = 1;                          // 1-based position in the track
+    repeated LoginRewardEntry rewards = 2;
+}
+
+// A daily login reward: the first join of each day (in `timezone`) on a
+// server the track targets pays the next day of the track. After the last
+// day the track starts again at day 1.
+message DailyRewardTrack {
+    int64 id = 1;
+    string network_id = 2;
+    string name = 3;
+    repeated string servers = 4;            // server-name patterns (* wildcard); empty = every server
+    bool enabled = 5;
+    string timezone = 6;                    // IANA zone for the day boundary; "" = UTC
+    string streak_mode = 7;                 // RESET: a missed day restarts at day 1; KEEP: never resets
+    repeated LoginRewardDay days = 8;
+    string claim_message = 9;               // MiniMessage shown on claim; "" = a default line
+    google.protobuf.Timestamp created_at = 10;
+    google.protobuf.Timestamp updated_at = 11;
+    int64 claims_today = 12;                // read-only
+    int64 total_claims = 13;                // read-only
+}
+
+// A timed event (Christmas, New Year, a launch week...) that gives gifts to
+// players who join a targeted server while it runs. Start and end are wall
+// times in `timezone`, "YYYY-MM-DDTHH:MM"; the end is exclusive.
+message RewardEvent {
+    int64 id = 1;
+    string network_id = 2;
+    string name = 3;
+    repeated string servers = 4;            // server-name patterns (* wildcard); empty = every server
+    bool enabled = 5;
+    string timezone = 6;                    // IANA zone; "" = UTC
+    string starts_at = 7;
+    string ends_at = 8;
+    string claim_mode = 9;                  // ONCE: one gift per event; DAILY: one gift each day it runs
+    repeated LoginRewardEntry rewards = 10;
+    string claim_message = 11;              // MiniMessage shown on claim; "" = a default line
+    google.protobuf.Timestamp created_at = 12;
+    google.protobuf.Timestamp updated_at = 13;
+    int64 total_claims = 14;                // read-only
+    string status = 15;                     // read-only: SCHEDULED | ACTIVE | ENDED | DISABLED
+}
+
+message ListLoginRewardsRequest { string network_id = 1; }
+message ListDailyRewardTracksResponse { repeated DailyRewardTrack tracks = 1; }
+message ListRewardEventsResponse { repeated RewardEvent events = 1; }
+message DeleteLoginRewardRequest { int64 id = 1; string network_id = 2; }
+
+message ClaimJoinRewardsRequest {
+    string network_id = 1;
+    string server_name = 2;
+    string player_uuid = 3;
+    string username = 4;
+}
+
+message ClaimedLoginReward {
+    string kind = 1;                        // DAILY | EVENT
+    int64 ref_id = 2;                       // track or event id
+    string name = 3;
+    int32 day = 4;                          // DAILY: track day paid
+    int32 streak = 5;                       // DAILY: consecutive days
+    string message = 6;                     // MiniMessage to show the player (placeholders resolved)
+    repeated FirstJoinAction actions = 7;   // for the server to run (currency already paid)
+    repeated string paid = 8;               // currency NexusCore paid, e.g. "100 coins"
+}
+
+message ClaimJoinRewardsResponse { repeated ClaimedLoginReward claims = 1; }
+
+message DailyRewardProgress {
+    int64 track_id = 1;
+    string name = 2;
+    int32 streak = 3;                       // current streak (0 if broken)
+    bool claimed_today = 4;
+    int32 next_day = 5;                     // the day the next claim pays
+    int32 track_length = 6;
+    string next_reset = 7;                  // when "today" ends, RFC 3339
+}
+
+message ActiveRewardEvent {
+    int64 event_id = 1;
+    string name = 2;
+    string claim_mode = 3;
+    bool claimed = 4;                       // ONCE: ever; DAILY: today
+    string ends_at = 5;                     // RFC 3339
+}
+
+message LoginRewardStatus {
+    repeated DailyRewardProgress tracks = 1;
+    repeated ActiveRewardEvent events = 2;
 }
