@@ -178,6 +178,8 @@ message AltLink {
     string linked_uuid = 3;
     string shared_ip = 4;
     google.protobuf.Timestamp created_at = 5;
+    // The other player's current username (empty if unknown). Read-only.
+    string linked_name = 6;
 }
 
 // ============================================================
