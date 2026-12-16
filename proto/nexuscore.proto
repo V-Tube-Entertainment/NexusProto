@@ -2052,6 +2052,9 @@ message CreateNetworkRequest {
 
 message UpdateNetworkRequest {
     Network network = 1;
+    // Network fields to change, by proto name (e.g. "display_name"); the rest
+    // are kept. Empty = replace every field (the original behaviour).
+    repeated string update_fields = 2;
 }
 
 message DeleteNetworkRequest {
