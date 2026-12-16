@@ -820,6 +820,12 @@ service NexusService {
     // A player's streaks and the events running on a server (/rewards).
     rpc GetLoginRewardStatus(ClaimJoinRewardsRequest) returns (LoginRewardStatus);
 
+    // Network events: the public calendar (holidays, contests, launches...).
+    // Separate from login rewards; an event may link to a reward event.
+    rpc ListNetworkEvents(ListNetworkEventsRequest) returns (ListNetworkEventsResponse);
+    rpc SaveNetworkEvent(NetworkEvent) returns (NetworkEvent);
+    rpc DeleteNetworkEvent(DeleteNetworkEventRequest) returns (Empty);
+
     // --- Plugin Schedules (Phase 5A) ---
     rpc CreatePluginSchedule(CreatePluginScheduleRequest) returns (PluginSchedule);
     rpc CancelPluginSchedule(CancelPluginScheduleRequest) returns (PluginSchedule);
@@ -4721,10 +4727,9 @@ message RewardEvent {
     google.protobuf.Timestamp updated_at = 13;
     int64 total_claims = 14;                // read-only
     string status = 15;                     // read-only: SCHEDULED | ACTIVE | ENDED | DISABLED
-    // Website calendar. An event with no rewards is calendar-only: it pays nothing.
-    string description = 16;                // public blurb shown on the calendar
-    string color = 17;                      // "#rrggbb"; "" = a default
-    bool show_on_calendar = 18;             // false hides it from the public calendar
+    // 16-18 were website calendar fields; the calendar is NetworkEvent now.
+    reserved 16, 17, 18;
+    reserved "description", "color", "show_on_calendar";
 }
 
 message ListLoginRewardsRequest { string network_id = 1; }
@@ -4774,3 +4779,33 @@ message LoginRewardStatus {
     repeated DailyRewardProgress tracks = 1;
     repeated ActiveRewardEvent events = 2;
 }
+
+// --- Network events (public calendar) ---
+
+message NetworkEvent {
+    int64 id = 1;
+    string network_id = 2;
+    string name = 3;
+    string description = 4;                 // public
+    string category = 5;                    // free text, e.g. Holiday, Contest; "" = none
+    string color = 6;                       // "#rrggbb"; "" = a default
+    string timezone = 7;                    // IANA zone; "" = UTC
+    string starts_at = 8;                   // wall time in timezone, "YYYY-MM-DDTHH:MM"
+    string ends_at = 9;                     // exclusive
+    repeated string servers = 10;           // where it happens (* wildcard); empty = network-wide
+    string link_url = 11;                   // optional http(s) link, e.g. an announcement
+    bool published = 12;                    // false = draft, hidden from the public calendar
+    int64 reward_event_id = 13;             // optional linked login-reward event; 0 = none
+    string reward_event_name = 14;          // read-only
+    bool has_reward = 15;                   // read-only: linked reward event exists and is enabled
+    string status = 16;                     // read-only: SCHEDULED | ACTIVE | ENDED
+    google.protobuf.Timestamp created_at = 17;
+    google.protobuf.Timestamp updated_at = 18;
+}
+
+message ListNetworkEventsRequest {
+    string network_id = 1;
+    bool published_only = 2;
+}
+message ListNetworkEventsResponse { repeated NetworkEvent events = 1; }
+message DeleteNetworkEventRequest { int64 id = 1; string network_id = 2; }
