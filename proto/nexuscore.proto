@@ -4721,6 +4721,10 @@ message RewardEvent {
     google.protobuf.Timestamp updated_at = 13;
     int64 total_claims = 14;                // read-only
     string status = 15;                     // read-only: SCHEDULED | ACTIVE | ENDED | DISABLED
+    // Website calendar. An event with no rewards is calendar-only: it pays nothing.
+    string description = 16;                // public blurb shown on the calendar
+    string color = 17;                      // "#rrggbb"; "" = a default
+    bool show_on_calendar = 18;             // false hides it from the public calendar
 }
 
 message ListLoginRewardsRequest { string network_id = 1; }
