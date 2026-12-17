@@ -834,6 +834,8 @@ service NexusService {
     rpc ReportGameStats(ReportGameStatsRequest) returns (Empty);
     rpc GetPlayerGameStats(GetPlayerGameStatsRequest) returns (GetPlayerGameStatsResponse);
     rpc GetGameStatLeaderboard(GetGameStatLeaderboardRequest) returns (GetGameStatLeaderboardResponse);
+    // How much each player raised a stat during a network event (NetworkEvent.stat_names).
+    rpc GetEventStatLeaderboard(GetEventStatLeaderboardRequest) returns (GetGameStatLeaderboardResponse);
 
     // --- Plugin Schedules (Phase 5A) ---
     rpc CreatePluginSchedule(CreatePluginScheduleRequest) returns (PluginSchedule);
@@ -4813,6 +4815,10 @@ message NetworkEvent {
     string status = 16;                     // read-only: SCHEDULED | ACTIVE | ENDED
     google.protobuf.Timestamp created_at = 17;
     google.protobuf.Timestamp updated_at = 18;
+    // Game stats (GameStatDefinition names) tracked while the event runs: each
+    // player's score is how much the stat rose between start and end, on the
+    // event's servers. Frozen once it ends.
+    repeated string stat_names = 19;
 }
 
 message ListNetworkEventsRequest {
@@ -4834,6 +4840,7 @@ message GameStatDefinition {
     repeated string stat_keys = 3;
     string unit = 4;                // count | ticks (time) | cm (distance) | damage (tenths of a heart)
     int32 sort_order = 5;
+    bool hidden = 6;                // kept off the public website (dashboard and placeholders still show it)
 }
 message ListGameStatDefinitionsRequest { string network_id = 1; }
 message ListGameStatDefinitionsResponse {
@@ -4885,4 +4892,12 @@ message GameStatLeaderboardEntry {
 message GetGameStatLeaderboardResponse {
     repeated GameStatLeaderboardEntry entries = 1;
     int32 total_players = 2;
+}
+
+message GetEventStatLeaderboardRequest {
+    string network_id = 1;
+    int64 event_id = 2;
+    string name = 3;                // one of the event's stat_names
+    int32 limit = 4;                // default 10, at most 100
+    int32 offset = 5;
 }
