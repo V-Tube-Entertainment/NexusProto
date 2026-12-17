@@ -1608,6 +1608,13 @@ message WorldMap {
     int64 site_id = 15;
     int64 subsite_id = 16;
     int32 sort_order = 17;
+    // BlueMap's own id for the map ("overworld", "world_the_nether"). Set by
+    // auto-registration; used for live player data and markers.
+    string map_key = 18;
+    // MANUAL (added on the dashboard) or AUTO (reported by a server running BlueMap).
+    string source = 19;
+    // When a server last reported this map (AUTO only).
+    google.protobuf.Timestamp last_seen_at = 20;
 }
 
 message WorldMapMarker {
@@ -1626,6 +1633,14 @@ message WorldMapMarker {
     bool visible = 13;
     google.protobuf.Timestamp created_at = 14;
     google.protobuf.Timestamp updated_at = 15;
+    // Optional network event: the marker shows only until the event ends.
+    int64 event_id = 16;
+    int32 sort_order = 17;
+    // Read-only, filled in by NexusCore.
+    string map_key = 18;
+    string event_name = 19;
+    string event_status = 20;
+    string server_name = 21;
 }
 
 message SiteAsset {

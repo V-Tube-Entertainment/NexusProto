@@ -367,6 +367,13 @@ service NexusService {
     rpc DeleteWorldMap(DeleteWorldMapRequest) returns (Empty);
     rpc ListWorldMaps(ListWorldMapsRequest) returns (ListWorldMapsResponse);
     rpc GetWorldMap(GetWorldMapRequest) returns (WorldMap);
+    // A server running BlueMap reports its maps; unknown ones are added as
+    // disabled AUTO maps for staff to approve.
+    rpc ReportWorldMaps(ReportWorldMapsRequest) returns (ReportWorldMapsResponse);
+    // Markers for one map (world_map_id) or every map of one server (network_id + server_name).
+    rpc ListWorldMapMarkers(ListWorldMapMarkersRequest) returns (ListWorldMapMarkersResponse);
+    rpc SaveWorldMapMarker(SaveWorldMapMarkerRequest) returns (WorldMapMarker);
+    rpc DeleteWorldMapMarker(DeleteWorldMapMarkerRequest) returns (Empty);
     rpc CreateSiteAsset(CreateSiteAssetRequest) returns (SiteAsset);
     rpc UpdateSiteAsset(UpdateSiteAssetRequest) returns (SiteAsset);
     rpc DeleteSiteAsset(DeleteSiteAssetRequest) returns (Empty);
@@ -2334,6 +2341,14 @@ message DeleteWorldMapRequest { int64 id = 1; }
 message ListWorldMapsRequest { string network_id = 1; string server_name = 2; bool public_only = 3; int64 site_id = 4; int64 subsite_id = 5; int32 page_size = 6; string page_token = 7; }
 message ListWorldMapsResponse { repeated WorldMap maps = 1; string next_page_token = 2; }
 message GetWorldMapRequest { int64 id = 1; }
+message DiscoveredWorldMap { string map_key = 1; string name = 2; string world = 3; }
+message ReportWorldMapsRequest { string network_id = 1; string server_name = 2; repeated DiscoveredWorldMap maps = 3; }
+message ReportWorldMapsResponse { int32 added = 1; }
+// include_inactive also returns hidden markers and markers whose event has ended.
+message ListWorldMapMarkersRequest { int64 world_map_id = 1; string network_id = 2; string server_name = 3; bool include_inactive = 4; }
+message ListWorldMapMarkersResponse { repeated WorldMapMarker markers = 1; }
+message SaveWorldMapMarkerRequest { WorldMapMarker marker = 1; }
+message DeleteWorldMapMarkerRequest { int64 id = 1; }
 message CreateSiteAssetRequest { SiteAsset asset = 1; }
 message UpdateSiteAssetRequest { SiteAsset asset = 1; }
 message DeleteSiteAssetRequest { int64 id = 1; }
