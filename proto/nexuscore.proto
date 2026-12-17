@@ -826,6 +826,15 @@ service NexusService {
     rpc SaveNetworkEvent(NetworkEvent) returns (NetworkEvent);
     rpc DeleteNetworkEvent(DeleteNetworkEventRequest) returns (Empty);
 
+    // Game stats: Minecraft's own per-player statistics (kills, deaths, blocks
+    // mined...), read by the server mods and synced to NexusCore. Staff choose
+    // which stats are tracked; each becomes %nexus_stat_<name>% in game.
+    rpc ListGameStatDefinitions(ListGameStatDefinitionsRequest) returns (ListGameStatDefinitionsResponse);
+    rpc SaveGameStatDefinitions(SaveGameStatDefinitionsRequest) returns (ListGameStatDefinitionsResponse);
+    rpc ReportGameStats(ReportGameStatsRequest) returns (Empty);
+    rpc GetPlayerGameStats(GetPlayerGameStatsRequest) returns (GetPlayerGameStatsResponse);
+    rpc GetGameStatLeaderboard(GetGameStatLeaderboardRequest) returns (GetGameStatLeaderboardResponse);
+
     // --- Plugin Schedules (Phase 5A) ---
     rpc CreatePluginSchedule(CreatePluginScheduleRequest) returns (PluginSchedule);
     rpc CancelPluginSchedule(CancelPluginScheduleRequest) returns (PluginSchedule);
@@ -4812,3 +4821,68 @@ message ListNetworkEventsRequest {
 }
 message ListNetworkEventsResponse { repeated NetworkEvent events = 1; }
 message DeleteNetworkEventRequest { int64 id = 1; string network_id = 2; }
+
+// --- Game stats ---
+
+// A tracked stat. Its value is the sum of the Minecraft statistics in
+// stat_keys, each "<type>/<id>" with the minecraft: namespace optional:
+// "custom/deaths", "killed/ender_dragon", "mined/create:zinc_ore", or
+// "mined/*" for every entry of a type.
+message GameStatDefinition {
+    string name = 1;                // [a-z0-9_]{1,32}: %nexus_stat_<name>%, leaderboards
+    string label = 2;               // shown on the dashboard
+    repeated string stat_keys = 3;
+    string unit = 4;                // count | ticks (time) | cm (distance) | damage (tenths of a heart)
+    int32 sort_order = 5;
+}
+message ListGameStatDefinitionsRequest { string network_id = 1; }
+message ListGameStatDefinitionsResponse {
+    repeated GameStatDefinition definitions = 1;
+    bool defaults = 2;              // true when the network has none saved: these are the built-ins
+}
+message SaveGameStatDefinitionsRequest {
+    string network_id = 1;
+    repeated GameStatDefinition definitions = 2;  // the full list; replaces the saved one
+}
+
+message PlayerGameStatValues {
+    string player_uuid = 1;
+    string player_name = 2;
+    map<string, int64> values = 3;  // definition name -> value on this server
+}
+// Sent by a server: absolute values, so a repeat is harmless.
+message ReportGameStatsRequest {
+    string network_id = 1;
+    string server_name = 2;
+    repeated PlayerGameStatValues players = 3;
+}
+
+message GetPlayerGameStatsRequest {
+    string player_uuid = 1;
+    string network_id = 2;
+}
+message GameStatValue {
+    string name = 1;
+    string server_name = 2;
+    int64 value = 3;
+    google.protobuf.Timestamp updated_at = 4;
+}
+message GetPlayerGameStatsResponse { repeated GameStatValue values = 1; }
+
+message GetGameStatLeaderboardRequest {
+    string network_id = 1;
+    string name = 2;
+    string server_name = 3;         // empty: every server, summed
+    int32 limit = 4;                // default 10, at most 100
+    int32 offset = 5;
+}
+message GameStatLeaderboardEntry {
+    int32 rank = 1;
+    string player_uuid = 2;
+    string player_name = 3;
+    int64 value = 4;
+}
+message GetGameStatLeaderboardResponse {
+    repeated GameStatLeaderboardEntry entries = 1;
+    int32 total_players = 2;
+}
