@@ -4942,6 +4942,9 @@ message CoinMendingConfig {
     string slots = 10;                // HANDS, EQUIPPED (hands + armour) or INVENTORY (everything)
     string blocked_items = 11;        // item ids, one per line; "mod:*" blocks a whole mod
     google.protobuf.Timestamp updated_at = 12;
+    // Physical coins (ITEM currencies only): OFF = balance only, FALLBACK =
+    // balance first then carried coins, FIRST = carried coins first then balance.
+    string coin_payment = 13;
 }
 
 message GetCoinMendingConfigRequest { string network_id = 1; string server_name = 2; }
