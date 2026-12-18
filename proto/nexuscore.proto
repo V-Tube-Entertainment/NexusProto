@@ -827,6 +827,14 @@ service NexusService {
     // A player's streaks and the events running on a server (/rewards).
     rpc GetLoginRewardStatus(ClaimJoinRewardsRequest) returns (LoginRewardStatus);
 
+    // Coin Mending: an enchantment that repairs items by charging the holder's
+    // balance. Settings are a network default (server_name "") plus optional
+    // per-server overrides; Get returns the one that applies to a server.
+    rpc GetCoinMendingConfig(GetCoinMendingConfigRequest) returns (CoinMendingConfig);
+    rpc ListCoinMendingConfigs(ListCoinMendingConfigsRequest) returns (ListCoinMendingConfigsResponse);
+    rpc SaveCoinMendingConfig(CoinMendingConfig) returns (CoinMendingConfig);
+    rpc DeleteCoinMendingConfig(DeleteCoinMendingConfigRequest) returns (Empty);
+
     // Network events: the public calendar (holidays, contests, launches...).
     // Separate from login rewards; an event may link to a reward event.
     rpc ListNetworkEvents(ListNetworkEventsRequest) returns (ListNetworkEventsResponse);
@@ -4916,3 +4924,27 @@ message GetEventStatLeaderboardRequest {
     int32 limit = 4;                // default 10, at most 100
     int32 offset = 5;
 }
+
+// ── Coin Mending ─────────────────────────────────────────────────────────
+
+message CoinMendingConfig {
+    int64 id = 1;
+    string network_id = 2;
+    string server_name = 3;           // "" = network default
+    bool enabled = 4;
+    string currency_code = 5;
+    double cost_per_point = 6;        // price of one durability point
+    // Each enchantment level on the item adds this share of the price
+    // (0.1 = +10% per level).
+    double enchant_multiplier = 7;
+    double max_per_minute = 8;        // most one player is charged per minute; 0 = no limit
+    int32 interval_seconds = 9;       // how often items are checked (2-60)
+    string slots = 10;                // HANDS, EQUIPPED (hands + armour) or INVENTORY (everything)
+    string blocked_items = 11;        // item ids, one per line; "mod:*" blocks a whole mod
+    google.protobuf.Timestamp updated_at = 12;
+}
+
+message GetCoinMendingConfigRequest { string network_id = 1; string server_name = 2; }
+message ListCoinMendingConfigsRequest { string network_id = 1; }
+message ListCoinMendingConfigsResponse { repeated CoinMendingConfig configs = 1; }
+message DeleteCoinMendingConfigRequest { int64 id = 1; string network_id = 2; }
