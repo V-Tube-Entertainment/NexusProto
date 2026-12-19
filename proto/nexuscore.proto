@@ -1846,6 +1846,10 @@ message ListReportsRequest {
     string network_id = 2;
     int32 page_size = 3;
     string page_token = 4;
+    // Only reports involving this player: about them (target) or filed by them.
+    string player_uuid = 5;
+    // Matches target_name too, for reports filed before the UUID was known.
+    string player_name = 6;
 }
 
 message ListReportsResponse {
