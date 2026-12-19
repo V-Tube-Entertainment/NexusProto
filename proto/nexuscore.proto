@@ -4978,6 +4978,10 @@ message PelicanSettings {
     string api_key_hint = 4;          // last 4 characters
     bool enabled = 5;
     google.protobuf.Timestamp updated_at = 6;
+    // Optional application (admin) API key: only used to list every server on
+    // the panel; power and console always use the client key.
+    bool has_app_key = 7;
+    string app_key_hint = 8;
 }
 
 message GetPelicanSettingsRequest { string network_id = 1; }
@@ -4988,6 +4992,8 @@ message SavePelicanSettingsRequest {
     string api_key = 3;               // empty keeps the stored key
     bool enabled = 4;
     bool clear_api_key = 5;
+    string app_key = 6;               // empty keeps the stored application key
+    bool clear_app_key = 7;
 }
 
 message TestPelicanRequest { string network_id = 1; }
