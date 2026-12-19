@@ -851,6 +851,11 @@ service NexusService {
     rpc SavePelicanSchedule(PelicanSchedule) returns (PelicanSchedule);
     rpc DeletePelicanSchedule(DeletePelicanScheduleRequest) returns (Empty);
     rpc RunPelicanSchedule(RunPelicanScheduleRequest) returns (PelicanActionResponse);
+    // Sleeping servers: proxies wake a stopped server when a player wants it.
+    rpc ListPelicanSleepers(ListPelicanSleepersRequest) returns (ListPelicanSleepersResponse);
+    rpc WakePelicanServer(WakePelicanServerRequest) returns (WakePelicanServerResponse);
+    // Public status page: servers staff chose to show.
+    rpc GetPublicServerStatus(GetPublicServerStatusRequest) returns (PublicServerStatusResponse);
 
     // Network events: the public calendar (holidays, contests, launches...).
     // Separate from login rewards; an event may link to a reward event.
@@ -4859,6 +4864,14 @@ message NetworkEvent {
     // player's score is how much the stat rose between start and end, on the
     // event's servers. Frozen once it ends.
     repeated string stat_names = 19;
+    // Pelican servers that run for the event: started pelican_lead_minutes
+    // before it starts, optionally backed up first, and stopped (after a
+    // backup) when it ends.
+    repeated int64 pelican_server_ids = 20;
+    int32 pelican_lead_minutes = 21;
+    bool pelican_stop_after = 22;
+    bool pelican_backup_before = 23;
+    bool pelican_backup_after = 24;
 }
 
 message ListNetworkEventsRequest {
@@ -4982,6 +4995,21 @@ message PelicanSettings {
     // the panel; power and console always use the client key.
     bool has_app_key = 7;
     string app_key_hint = 8;
+    // Discord notifications (own webhook; the URL is never returned).
+    bool has_discord_webhook = 9;
+    repeated string discord_events = 10;   // power, schedule, crash, resource, backup, sleep, event, maintenance
+    // Resource alerts: percent of the panel limit; 0 = off.
+    int32 alert_memory_percent = 11;
+    int32 alert_disk_percent = 12;
+    int32 alert_cpu_percent = 13;          // of one core x100 as Pelican reports it
+    int32 alert_cpu_minutes = 14;          // CPU must stay high this long
+    // Crash recovery.
+    int32 recover_max_attempts = 15;       // starts per hour before giving up
+    int32 hang_minutes = 16;               // restart a running server silent this long; 0 = off
+    // Sleeping servers: stop after this long empty.
+    int32 sleep_idle_minutes = 17;
+    // Default countdown text; {server} and {time} are filled in.
+    string countdown_message = 18;
 }
 
 message GetPelicanSettingsRequest { string network_id = 1; }
@@ -4994,6 +5022,17 @@ message SavePelicanSettingsRequest {
     bool clear_api_key = 5;
     string app_key = 6;               // empty keeps the stored application key
     bool clear_app_key = 7;
+    string discord_webhook_url = 8;   // empty keeps the stored webhook
+    bool clear_discord_webhook = 9;
+    repeated string discord_events = 10;
+    int32 alert_memory_percent = 11;
+    int32 alert_disk_percent = 12;
+    int32 alert_cpu_percent = 13;
+    int32 alert_cpu_minutes = 14;
+    int32 recover_max_attempts = 15;
+    int32 hang_minutes = 16;
+    int32 sleep_idle_minutes = 17;
+    string countdown_message = 18;
 }
 
 message TestPelicanRequest { string network_id = 1; }
@@ -5023,15 +5062,43 @@ message PelicanServer {
     int64 uptime_ms = 18;
     string status = 19;               // Pelican status: installing, suspended... ("" = normal)
     string live_error = 20;
+    bool auto_recover = 21;           // start it again if it goes down unexpectedly
+    bool sleep_enabled = 22;          // stop when empty, wake on join (proxy servers)
+    bool show_public = 23;            // on the public status page (linked servers only)
+    string public_name = 24;          // name there; "" = the linked server name
+    bool maintenance_stop = 25;       // stopped during maintenance of its network/server
+    string desired_state = 26;        // read-only: "", running, stopped, asleep
+    string linked_network = 27;       // read-only: network of the linked server
 }
 
 message ListPelicanServersRequest { string network_id = 1; bool live = 2; bool include_hidden = 3; }
 message ListPelicanServersResponse { repeated PelicanServer servers = 1; string error = 2; int32 added = 3; int32 removed = 4; }
 message SyncPelicanServersRequest { string network_id = 1; }
-message UpdatePelicanServerRequest { string network_id = 1; int64 id = 2; string linked_server_name = 3; bool hidden = 4; }
+message UpdatePelicanServerRequest {
+    string network_id = 1;
+    int64 id = 2;
+    string linked_server_name = 3;
+    bool hidden = 4;
+    bool auto_recover = 5;
+    bool sleep_enabled = 6;
+    bool show_public = 7;
+    string public_name = 8;
+    bool maintenance_stop = 9;
+}
 
-message PelicanPowerRequest { string network_id = 1; repeated int64 ids = 2; string signal = 3; } // start, stop, restart, kill
-message PelicanCommandRequest { string network_id = 1; repeated int64 ids = 2; string command = 3; }
+message PelicanPowerRequest {
+    string network_id = 1;
+    repeated int64 ids = 2;
+    string signal = 3;                // start, stop, restart, kill
+    string actor = 4;                 // who asked, when a server key calls (in-game command)
+    // Countdown before stop/restart: minutes before, e.g. [10, 5, 1]. When set,
+    // the action runs in the background and the response says it was queued.
+    repeated int32 warn_minutes = 5;
+    string warn_message = 6;          // "" = the settings' countdown message
+    bool save_first = 7;              // "save-all" on linked Minecraft servers first
+    bool rolling = 8;                 // one server at a time, waiting for each to come back
+}
+message PelicanCommandRequest { string network_id = 1; repeated int64 ids = 2; string command = 3; string actor = 4; }
 message PelicanActionResult { int64 id = 1; string name = 2; bool ok = 3; string message = 4; }
 message PelicanActionResponse { repeated PelicanActionResult results = 1; }
 
@@ -5052,9 +5119,42 @@ message PelicanSchedule {
     google.protobuf.Timestamp next_run_at = 11;
     google.protobuf.Timestamp last_run_at = 12;
     string last_result = 13;
+    repeated int32 warn_minutes = 14; // POWER stop/restart: countdown, e.g. [10, 5, 1]
+    string warn_message = 15;         // "" = the settings' countdown message
+    bool save_first = 16;             // "save-all" on linked Minecraft servers first
+    bool rolling = 17;                // one server at a time, waiting for each to come back
+    int32 rolling_timeout_seconds = 18; // how long to wait for each; 0 = 300
+    bool backup_first = 19;           // Pelican backup before stopping/restarting
 }
 
 message ListPelicanSchedulesRequest { string network_id = 1; }
 message ListPelicanSchedulesResponse { repeated PelicanSchedule schedules = 1; }
 message DeletePelicanScheduleRequest { int64 id = 1; string network_id = 2; }
 message RunPelicanScheduleRequest { int64 id = 1; string network_id = 2; }
+
+message ListPelicanSleepersRequest { string network_id = 1; }
+message PelicanSleeper {
+    string server_name = 1;           // linked Nexus server name
+    bool online = 2;                  // its heartbeat is live
+    string state = 3;                 // last known Pelican state
+}
+message ListPelicanSleepersResponse { repeated PelicanSleeper sleepers = 1; }
+
+message WakePelicanServerRequest { string server_name = 1; string player_name = 2; }
+message WakePelicanServerResponse {
+    bool sleeping_server = 1;         // false: not a sleeping server, connect as usual
+    bool online = 2;                  // already reporting in
+    bool started = 3;                 // a start signal was just sent
+    string message = 4;
+}
+
+message GetPublicServerStatusRequest {}
+message PublicServerStatus {
+    string name = 1;
+    string server_name = 2;           // linked Nexus server
+    string network_id = 3;
+    string state = 4;                 // online, starting, asleep, offline
+    int32 players = 5;
+    google.protobuf.Timestamp since = 6;
+}
+message PublicServerStatusResponse { repeated PublicServerStatus servers = 1; }
