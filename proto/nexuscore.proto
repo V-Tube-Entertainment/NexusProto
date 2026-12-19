@@ -835,6 +835,23 @@ service NexusService {
     rpc SaveCoinMendingConfig(CoinMendingConfig) returns (CoinMendingConfig);
     rpc DeleteCoinMendingConfig(DeleteCoinMendingConfigRequest) returns (Empty);
 
+    // Pelican panel (pelican.dev): power, live status, console and schedules for
+    // the game servers a network runs on Pelican (Minecraft or not). NexusCore
+    // calls Pelican's client API with a per-network key kept encrypted.
+    rpc GetPelicanSettings(GetPelicanSettingsRequest) returns (PelicanSettings);
+    rpc SavePelicanSettings(SavePelicanSettingsRequest) returns (PelicanSettings);
+    rpc TestPelican(TestPelicanRequest) returns (TestPelicanResponse);
+    rpc SyncPelicanServers(SyncPelicanServersRequest) returns (ListPelicanServersResponse);
+    rpc ListPelicanServers(ListPelicanServersRequest) returns (ListPelicanServersResponse);
+    rpc UpdatePelicanServer(UpdatePelicanServerRequest) returns (PelicanServer);
+    rpc PelicanPower(PelicanPowerRequest) returns (PelicanActionResponse);
+    rpc PelicanCommand(PelicanCommandRequest) returns (PelicanActionResponse);
+    rpc GetPelicanConsole(GetPelicanConsoleRequest) returns (PelicanConsole);
+    rpc ListPelicanSchedules(ListPelicanSchedulesRequest) returns (ListPelicanSchedulesResponse);
+    rpc SavePelicanSchedule(PelicanSchedule) returns (PelicanSchedule);
+    rpc DeletePelicanSchedule(DeletePelicanScheduleRequest) returns (Empty);
+    rpc RunPelicanSchedule(RunPelicanScheduleRequest) returns (PelicanActionResponse);
+
     // Network events: the public calendar (holidays, contests, launches...).
     // Separate from login rewards; an event may link to a reward event.
     rpc ListNetworkEvents(ListNetworkEventsRequest) returns (ListNetworkEventsResponse);
@@ -4951,3 +4968,87 @@ message GetCoinMendingConfigRequest { string network_id = 1; string server_name 
 message ListCoinMendingConfigsRequest { string network_id = 1; }
 message ListCoinMendingConfigsResponse { repeated CoinMendingConfig configs = 1; }
 message DeleteCoinMendingConfigRequest { int64 id = 1; string network_id = 2; }
+
+// ── Pelican panel ─────────────────────────────────────────────────
+
+message PelicanSettings {
+    string network_id = 1;
+    string panel_url = 2;             // e.g. https://panel.example.com
+    bool has_api_key = 3;             // the key itself is never returned
+    string api_key_hint = 4;          // last 4 characters
+    bool enabled = 5;
+    google.protobuf.Timestamp updated_at = 6;
+}
+
+message GetPelicanSettingsRequest { string network_id = 1; }
+
+message SavePelicanSettingsRequest {
+    string network_id = 1;
+    string panel_url = 2;
+    string api_key = 3;               // empty keeps the stored key
+    bool enabled = 4;
+    bool clear_api_key = 5;
+}
+
+message TestPelicanRequest { string network_id = 1; }
+message TestPelicanResponse { bool ok = 1; string message = 2; int32 server_count = 3; }
+
+// A server on the Pelican panel. Not every one is a Minecraft server; one can
+// be linked to a Nexus server name (heartbeats, auto-restart rules).
+message PelicanServer {
+    int64 id = 1;
+    string network_id = 2;
+    string uuid = 3;
+    string identifier = 4;            // Pelican's short id
+    string name = 5;
+    string node = 6;
+    string description = 7;
+    string linked_server_name = 8;    // "" = not linked
+    bool hidden = 9;
+    google.protobuf.Timestamp last_seen_at = 10;
+    bool missing = 11;                // no longer listed by the panel
+    // Live values (only when asked for):
+    string state = 12;                // running, starting, stopping, offline
+    double cpu_percent = 13;
+    int64 memory_bytes = 14;
+    int64 memory_limit_bytes = 15;    // 0 = unlimited
+    int64 disk_bytes = 16;
+    int64 disk_limit_bytes = 17;      // 0 = unlimited
+    int64 uptime_ms = 18;
+    string status = 19;               // Pelican status: installing, suspended... ("" = normal)
+    string live_error = 20;
+}
+
+message ListPelicanServersRequest { string network_id = 1; bool live = 2; bool include_hidden = 3; }
+message ListPelicanServersResponse { repeated PelicanServer servers = 1; string error = 2; int32 added = 3; int32 removed = 4; }
+message SyncPelicanServersRequest { string network_id = 1; }
+message UpdatePelicanServerRequest { string network_id = 1; int64 id = 2; string linked_server_name = 3; bool hidden = 4; }
+
+message PelicanPowerRequest { string network_id = 1; repeated int64 ids = 2; string signal = 3; } // start, stop, restart, kill
+message PelicanCommandRequest { string network_id = 1; repeated int64 ids = 2; string command = 3; }
+message PelicanActionResult { int64 id = 1; string name = 2; bool ok = 3; string message = 4; }
+message PelicanActionResponse { repeated PelicanActionResult results = 1; }
+
+message GetPelicanConsoleRequest { string network_id = 1; int64 id = 2; }
+message PelicanConsole { repeated string lines = 1; string state = 2; string error = 3; }
+
+message PelicanSchedule {
+    int64 id = 1;
+    string network_id = 2;
+    string name = 3;
+    bool enabled = 4;
+    string action = 5;                // POWER or COMMAND
+    string signal = 6;                // POWER: start, stop, restart, kill
+    string command = 7;               // COMMAND: console command
+    repeated int64 server_ids = 8;    // empty = every server that isn't hidden
+    string cron_expression = 9;       // 5 fields, e.g. "0 4 * * *"
+    string timezone = 10;             // IANA name, e.g. America/New_York
+    google.protobuf.Timestamp next_run_at = 11;
+    google.protobuf.Timestamp last_run_at = 12;
+    string last_result = 13;
+}
+
+message ListPelicanSchedulesRequest { string network_id = 1; }
+message ListPelicanSchedulesResponse { repeated PelicanSchedule schedules = 1; }
+message DeletePelicanScheduleRequest { int64 id = 1; string network_id = 2; }
+message RunPelicanScheduleRequest { int64 id = 1; string network_id = 2; }
