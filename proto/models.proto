@@ -712,6 +712,9 @@ message DataDeletionRequest {
     string requested_by = 5;
     google.protobuf.Timestamp completed_at = 6;
     google.protobuf.Timestamp created_at = 7;
+    string processed_by = 8;      // staff member who approved or rejected it
+    string note = 9;              // why it was rejected, or why it failed
+    google.protobuf.Timestamp export_expires_at = 10; // EXPORT: download available until then
 }
 
 // ============================================================

@@ -602,6 +602,8 @@ service NexusService {
     rpc RequestDataDeletion(GdprRequest) returns (GdprResponse);
     rpc ProcessGdprRequest(ProcessGdprRequestRequest) returns (GdprResponse);
     rpc ListGdprRequests(ListGdprRequestsRequest) returns (ListGdprRequestsResponse);
+    // A completed export's file, for the player who asked for it.
+    rpc GetGdprExport(GetGdprExportRequest) returns (GdprExport);
 
     // --- Health ---
     rpc ReportHealthMetrics(HealthMetricsRequest) returns (Empty);
@@ -2621,8 +2623,12 @@ message GenerateAuthCodeResponse { string code = 1; google.protobuf.Timestamp ex
 // --- GDPR ---
 message GdprRequest { string player_uuid = 1; string request_type = 2; string requested_by = 3; }
 message GdprResponse { DataDeletionRequest request = 1; }
-message ProcessGdprRequestRequest { int32 request_id = 1; }
-message ListGdprRequestsRequest { string status = 1; int32 page_size = 2; string page_token = 3; }
+// decision: APPROVED (carry out a deletion) or REJECTED (note says why).
+message ProcessGdprRequestRequest { int32 request_id = 1; string decision = 2; string processed_by = 3; string note = 4; }
+message ListGdprRequestsRequest { string status = 1; int32 page_size = 2; string page_token = 3; string player_uuid = 4; string request_type = 5; }
+message GetGdprExportRequest { int32 request_id = 1; string player_uuid = 2; }
+// json_gzip is the export as gzip-compressed JSON.
+message GdprExport { bytes json_gzip = 1; google.protobuf.Timestamp expires_at = 2; string file_name = 3; }
 message ListGdprRequestsResponse { repeated DataDeletionRequest requests = 1; string next_page_token = 2; }
 
 // --- Health ---
