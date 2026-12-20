@@ -2482,6 +2482,19 @@ message AchievementDefinition {
     bool enabled = 11;
     google.protobuf.Timestamp created_at = 12;
     google.protobuf.Timestamp updated_at = 13;
+    string network_id = 14;                  // '' = every network
+    repeated AchievementReward rewards = 15; // given on unlock (CURRENCY paid by NexusCore)
+    bool broadcast = 16;                     // announce the unlock to everyone online
+    int64 threshold = 17;                    // automatic triggers: value to reach
+    string trigger_key = 18;                 // GAME_STAT: stat name; BALANCE: currency code
+}
+
+// Same shape as LoginRewardEntry: CURRENCY (value = currency code, amount) or a
+// server action (MESSAGE, COMMAND, GIVE_ITEM, GIVE_BOOK, OPEN_MENU, TELEPORT).
+message AchievementReward {
+    string action_type = 1;
+    string action_value = 2;
+    double amount = 3;
 }
 
 message AchievementUnlock {
@@ -2513,6 +2526,31 @@ message Season {
     google.protobuf.Timestamp ends_at = 7;
     google.protobuf.Timestamp created_at = 8;
     google.protobuf.Timestamp updated_at = 9;
+    string description = 10;
+    bool pass_enabled = 11;                  // season pass: points and reward tiers
+    int32 points_per_hour = 12;              // pass points per hour played
+    int32 points_per_vote = 13;
+    int32 points_per_achievement_point = 14;
+    int32 archive_size = 15;                 // places kept per board when the season ends
+    repeated SeasonTier tiers = 16;
+    repeated SeasonPrize prizes = 17;
+    bool archived = 18;                      // final standings saved and prizes given
+    repeated string archive_boards = 19;     // points, playtime, votes, quests
+}
+
+message SeasonTier {
+    int32 tier = 1;                          // 1-based
+    int64 points = 2;                        // points needed
+    string name = 3;
+    repeated AchievementReward rewards = 4;
+}
+
+// Given when the season ends to the players placed rank_from..rank_to on a board.
+message SeasonPrize {
+    int32 rank_from = 1;
+    int32 rank_to = 2;
+    string board = 3;                        // points (default), playtime, votes, quests
+    repeated AchievementReward rewards = 4;
 }
 
 // ============================================================
