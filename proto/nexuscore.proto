@@ -233,6 +233,10 @@ service NexusService {
     // --- Staff Sessions ---
     rpc ListStaffSessions(ListStaffSessionsRequest) returns (ListStaffSessionsResponse);
     rpc RevokeStaffSession(RevokeStaffSessionRequest) returns (Empty);
+    // Dashboard sign-ins: keep the session for a sign-in key alive (opening it on
+    // first use) so staff time on the dashboard is recorded; end it on sign-out.
+    rpc TouchStaffSession(TouchStaffSessionRequest) returns (TouchStaffSessionResponse);
+    rpc EndStaffSession(EndStaffSessionRequest) returns (Empty);
 
     // --- Staff Activity ---
     rpc ListStaffActivityLog(ListStaffActivityLogRequest) returns (ListStaffActivityLogResponse);
@@ -3235,6 +3239,22 @@ message ListStaffSessionsResponse {
     int32 total_count = 3;
 }
 message RevokeStaffSessionRequest { int64 session_id = 1; }
+message TouchStaffSessionRequest {
+    int64 staff_id = 1;
+    // Random per sign-in, chosen by the dashboard.
+    string session_key = 2;
+    string ip_address = 3;
+    string user_agent = 4;
+}
+message TouchStaffSessionResponse {
+    int64 session_id = 1;
+    // An admin ended this session: the dashboard should sign the staff member out.
+    bool revoked = 2;
+}
+message EndStaffSessionRequest {
+    int64 staff_id = 1;
+    string session_key = 2;
+}
 
 // --- Staff Activity ---
 message ListStaffActivityLogRequest {
