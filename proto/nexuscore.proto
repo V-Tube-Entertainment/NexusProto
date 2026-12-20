@@ -538,6 +538,9 @@ service NexusService {
     rpc GetStaffActivitySummary(GetStaffActivitySummaryRequest) returns (StaffActivitySummaryResponse);
     // Player counts over time per server and per network (peak per bucket).
     rpc GetPlayerCountHistory(GetPlayerCountHistoryRequest) returns (PlayerCountHistoryResponse);
+    // Pelican backups of one server: list, and create/download/lock/restore/delete.
+    rpc ListPelicanBackups(ListPelicanBackupsRequest) returns (ListPelicanBackupsResponse);
+    rpc PelicanBackupAction(PelicanBackupActionRequest) returns (PelicanBackupActionResponse);
     rpc AcknowledgeAlert(AcknowledgeAlertRequest) returns (Empty);
     rpc TriggerPelicanRestart(PelicanRestartRequest) returns (PelicanRestartResponse);
 
@@ -5240,4 +5243,41 @@ message PlayerCountSeries {
 message PlayerCountHistoryResponse {
     repeated PlayerCountSeries series = 1;
     int32 bucket_minutes = 2;
+}
+
+message ListPelicanBackupsRequest {
+    string network_id = 1;
+    int64 server_id = 2; // pelican_servers.id
+}
+
+message PelicanBackup {
+    string uuid = 1;
+    string name = 2;
+    int64 bytes = 3;
+    int64 created_at = 4;    // unix seconds
+    int64 completed_at = 5;  // 0 while it is still running
+    bool is_successful = 6;
+    bool is_locked = 7;
+    string checksum = 8;
+}
+
+message ListPelicanBackupsResponse {
+    repeated PelicanBackup backups = 1;
+    int32 backup_limit = 2;  // the server's backup slots (0 = backups disabled)
+    string server_name = 3;
+}
+
+message PelicanBackupActionRequest {
+    string network_id = 1;
+    int64 server_id = 2;
+    string backup_uuid = 3;
+    string action = 4;       // create, download, lock, restore, delete
+    string name = 5;         // create: backup name
+    bool truncate = 6;       // restore: delete all files first
+    string actor = 7;
+}
+
+message PelicanBackupActionResponse {
+    string url = 1;          // download: a short-lived link
+    string message = 2;
 }
