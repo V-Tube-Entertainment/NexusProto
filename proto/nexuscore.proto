@@ -536,6 +536,8 @@ service NexusService {
     // What each staff member did over the last N days (punishments, reports,
     // tickets, appeals, time on the dashboard and in game).
     rpc GetStaffActivitySummary(GetStaffActivitySummaryRequest) returns (StaffActivitySummaryResponse);
+    // Player counts over time per server and per network (peak per bucket).
+    rpc GetPlayerCountHistory(GetPlayerCountHistoryRequest) returns (PlayerCountHistoryResponse);
     rpc AcknowledgeAlert(AcknowledgeAlertRequest) returns (Empty);
     rpc TriggerPelicanRestart(PelicanRestartRequest) returns (PelicanRestartResponse);
 
@@ -5217,4 +5219,25 @@ message StaffActivitySummary {
 message StaffActivitySummaryResponse {
     repeated StaffActivitySummary staff = 1;
     int32 days = 2;
+}
+
+message GetPlayerCountHistoryRequest {
+    string network_id = 1;                // empty = every network
+    google.protobuf.Timestamp from = 2;
+    google.protobuf.Timestamp to = 3;
+    int32 bucket_minutes = 4;             // 1-1440, default 5
+}
+
+message PlayerCountSeries {
+    string network_id = 1;
+    string server_name = 2;               // empty for a network total
+    bool is_proxy = 3;
+    bool network_total = 4;               // larger of the proxy and backend totals per bucket
+    repeated int64 times = 5;             // bucket start, unix seconds
+    repeated int32 peaks = 6;             // most players seen in the bucket
+}
+
+message PlayerCountHistoryResponse {
+    repeated PlayerCountSeries series = 1;
+    int32 bucket_minutes = 2;
 }
