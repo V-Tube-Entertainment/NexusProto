@@ -279,6 +279,8 @@ service NexusService {
     rpc ListPlayerStoreOrders(ListPlayerStoreOrdersRequest) returns (ListPublicStoreOrdersResponse);
     rpc RequestStoreRefund(RequestStoreRefundRequest) returns (PublicStoreOrder);
     rpc ListPlayerStoreSubscriptions(ListPlayerStoreSubscriptionsRequest) returns (ListStoreSubscriptionsResponse);
+    rpc ListStoreSubscriptionOptions(ListStoreSubscriptionOptionsRequest) returns (ListStoreSubscriptionOptionsResponse);
+    rpc ChangePlayerStoreSubscription(ChangeStoreSubscriptionRequest) returns (ChangeStoreSubscriptionResponse);
     rpc CancelPlayerStoreSubscription(CancelStoreSubscriptionRequest) returns (StoreSubscription);
     rpc CheckStoreCoupon(CheckStoreCouponRequest) returns (CheckStoreCouponResponse);
     // Stripe/PayPal webhooks relayed by the website; NexusCore checks the signature.
