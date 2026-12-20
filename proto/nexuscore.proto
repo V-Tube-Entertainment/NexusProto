@@ -7,6 +7,7 @@ option go_package = "github.com/V-Tube-Entertainment/NexusCore/api/proto";
 import "google/protobuf/timestamp.proto";
 import "proto/models.proto";
 import "proto/gui.proto";
+import "proto/store.proto";
 
 // ============================================================
 // NexusService — Main RPC Service
@@ -237,6 +238,39 @@ service NexusService {
     // first use) so staff time on the dashboard is recorded; end it on sign-out.
     rpc TouchStaffSession(TouchStaffSessionRequest) returns (TouchStaffSessionResponse);
     rpc EndStaffSession(EndStaffSessionRequest) returns (Empty);
+
+    // --- Store (staff) ---
+    rpc GetStoreSettings(GetStoreSettingsRequest) returns (StoreSettings);
+    rpc SaveStoreSettings(SaveStoreSettingsRequest) returns (StoreSettings);
+    rpc ListStoreCategories(ListStoreCategoriesRequest) returns (ListStoreCategoriesResponse);
+    rpc SaveStoreCategory(StoreCategory) returns (StoreCategory);
+    rpc DeleteStoreCategory(StoreItemIdRequest) returns (Empty);
+    rpc ListStoreRanks(ListStoreRanksRequest) returns (ListStoreRanksResponse);
+    rpc SaveStoreRank(StoreRank) returns (StoreRank);
+    rpc DeleteStoreRank(StoreItemIdRequest) returns (Empty);
+    rpc ListStorePackages(ListStorePackagesRequest) returns (ListStorePackagesResponse);
+    rpc SaveStorePackage(StorePackage) returns (StorePackage);
+    rpc DeleteStorePackage(StoreItemIdRequest) returns (Empty);
+    rpc ListStoreOrders(ListStoreOrdersRequest) returns (ListStoreOrdersResponse);
+    rpc GetStoreOrder(GetStoreOrderRequest) returns (StoreOrderDetail);
+    rpc RefundStoreOrder(RefundStoreOrderRequest) returns (StoreOrder);
+    rpc ResolveStoreOrderFlag(StoreOrderActionRequest) returns (StoreOrder);
+    rpc ApproveStoreOrder(StoreOrderActionRequest) returns (StoreOrder);
+    rpc AddStoreOrderNote(StoreOrderActionRequest) returns (Empty);
+    rpc GrantStorePackage(GrantStorePackageRequest) returns (StoreOrder);
+    rpc ListStoreRefundRequests(ListStoreRefundRequestsRequest) returns (ListStoreRefundRequestsResponse);
+    rpc DecideStoreRefundRequest(DecideStoreRefundRequestRequest) returns (StoreRefundRequest);
+    rpc GetStoreRevenue(GetStoreRevenueRequest) returns (StoreRevenue);
+    rpc ListPlayerStoreEntitlements(ListPlayerStoreEntitlementsRequest) returns (ListStoreEntitlementsResponse);
+    // --- Store (player-facing, called by the website) ---
+    rpc GetStorefront(GetStorefrontRequest) returns (Storefront);
+    rpc CreateStoreCheckout(CreateStoreCheckoutRequest) returns (CreateStoreCheckoutResponse);
+    rpc CapturePayPalStoreOrder(CapturePayPalStoreOrderRequest) returns (PublicStoreOrder);
+    rpc GetPublicStoreOrder(GetPublicStoreOrderRequest) returns (PublicStoreOrder);
+    rpc ListPlayerStoreOrders(ListPlayerStoreOrdersRequest) returns (ListPublicStoreOrdersResponse);
+    rpc RequestStoreRefund(RequestStoreRefundRequest) returns (PublicStoreOrder);
+    // Stripe/PayPal webhooks relayed by the website; NexusCore checks the signature.
+    rpc HandleStoreWebhook(HandleStoreWebhookRequest) returns (Empty);
 
     // --- Staff Activity ---
     rpc ListStaffActivityLog(ListStaffActivityLogRequest) returns (ListStaffActivityLogResponse);

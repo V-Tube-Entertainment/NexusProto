@@ -1,0 +1,391 @@
+syntax = "proto3";
+
+package nexuscore;
+
+option go_package = "github.com/V-Tube-Entertainment/NexusCore/api/proto";
+
+import "google/protobuf/timestamp.proto";
+
+// ============================================================
+// Store — the network's own shop (Stripe + PayPal hosted checkout).
+// Prices are in cents. In-game currency and crate keys are never sold.
+// ============================================================
+
+// Provider secrets are write-only: these say whether one is stored.
+message StoreSettings {
+    string network_id = 1;
+    // True when the network has no settings of its own and uses the defaults ("").
+    bool inherited = 2;
+    bool enabled = 3;
+    string store_name = 4;
+    string currency = 5;
+    // Test mode: Stripe test keys / PayPal sandbox.
+    bool sandbox = 6;
+    bool stripe_configured = 7;
+    string stripe_secret_hint = 8;
+    bool stripe_webhook_configured = 9;
+    string paypal_client_id = 10;
+    bool paypal_configured = 11;
+    string paypal_secret_hint = 12;
+    string paypal_webhook_id = 13;
+    string terms_url = 14;
+    string refund_policy_url = 15;
+    int32 refund_window_days = 16;
+    string thank_you_message = 17;
+    string updated_by = 18;
+    google.protobuf.Timestamp updated_at = 19;
+}
+
+message GetStoreSettingsRequest { string network_id = 1; }
+
+message SaveStoreSettingsRequest {
+    string network_id = 1;
+    bool enabled = 2;
+    string store_name = 3;
+    bool sandbox = 4;
+    // Empty secrets keep the stored ones.
+    string stripe_secret_key = 5;
+    string stripe_webhook_secret = 6;
+    bool clear_stripe = 7;
+    string paypal_client_id = 8;
+    string paypal_secret = 9;
+    string paypal_webhook_id = 10;
+    bool clear_paypal = 11;
+    string terms_url = 12;
+    string refund_policy_url = 13;
+    int32 refund_window_days = 14;
+    string thank_you_message = 15;
+}
+
+message StoreCategory {
+    int64 id = 1;
+    string network_id = 2;      // "" = every network
+    string name = 3;
+    string slug = 4;
+    string description = 5;
+    string image_url = 6;
+    int32 sort_order = 7;
+    bool visible = 8;
+}
+
+message ListStoreCategoriesRequest { string network_id = 1; } // "" = all
+message ListStoreCategoriesResponse { repeated StoreCategory categories = 1; }
+
+message StoreItemIdRequest { int64 id = 1; }
+
+// A store rank and its name in each permission plugin.
+message StoreRank {
+    int64 id = 1;
+    string rank_key = 2;
+    string display_name = 3;
+    string ladder = 4;
+    int32 ladder_position = 5;
+    string luckperms_group = 6;
+    string ftbranks_rank = 7;
+    repeated string networks = 8; // empty = every network
+    string color = 9;
+}
+
+message ListStoreRanksRequest {}
+message ListStoreRanksResponse { repeated StoreRank ranks = 1; }
+
+message StoreReward {
+    // RANK, SERVER_ACCESS, COSMETIC, PERMISSION, COMMAND
+    string type = 1;
+    string ref = 2;
+}
+
+message StorePackage {
+    int64 id = 1;
+    string network_id = 2;     // "" = every network
+    int64 category_id = 3;
+    string name = 4;
+    string description = 5;    // markdown
+    string image_url = 6;
+    string kind = 7;           // RANK, ACCESS, COSMETIC, SUPPORT (PHYSICAL later)
+    int64 price_cents = 8;
+    string currency = 9;
+    bool custom_amount = 10;   // support packages: buyer picks, price = minimum
+    string duration = 11;      // PERMANENT, FIXED (MONTHLY later)
+    int32 duration_days = 12;
+    bool has_stock = 13;
+    int32 stock = 14;
+    int32 per_player_limit = 15;
+    google.protobuf.Timestamp visible_from = 16;
+    google.protobuf.Timestamp visible_until = 17;
+    bool enabled = 18;
+    int32 sort_order = 19;
+    repeated StoreReward rewards = 20;
+    google.protobuf.Timestamp created_at = 21;
+    google.protobuf.Timestamp updated_at = 22;
+}
+
+message ListStorePackagesRequest { string network_id = 1; } // "" = all
+message ListStorePackagesResponse { repeated StorePackage packages = 1; }
+
+// --- Storefront (player-facing) ---
+
+message GetStorefrontRequest {
+    string network_id = 1;
+    // Prices upgrades and limits for this player when given.
+    string player_uuid = 2;
+}
+
+message StorefrontPackage {
+    // Command and permission rewards are left out.
+    StorePackage package = 1;
+    int64 price_cents = 2;       // what this player pays
+    int64 credit_cents = 3;      // upgrade credit taken off
+    string upgrades_from = 4;    // rank being upgraded from
+    string blocked = 5;          // why they can't buy it, "" if they can
+    google.protobuf.Timestamp owned_until = 6;
+    bool owned_permanent = 7;
+}
+
+message Storefront {
+    bool enabled = 1;
+    string store_name = 2;
+    string currency = 3;
+    bool stripe = 4;
+    bool paypal = 5;
+    bool sandbox = 6;
+    string terms_url = 7;
+    string refund_policy_url = 8;
+    int32 refund_window_days = 9;
+    repeated StoreCategory categories = 10;
+    repeated StorefrontPackage packages = 11;
+    repeated StoreRank ranks = 12;
+}
+
+message CreateStoreCheckoutRequest {
+    string network_id = 1;
+    int64 package_id = 2;
+    string player_name = 3;     // who receives it
+    string buyer_uuid = 4;      // signed-in player, "" if not signed in
+    string buyer_name = 5;
+    string provider = 6;        // STRIPE or PAYPAL
+    int64 amount_cents = 7;     // support packages with a custom amount
+    string email = 8;
+    // "{ORDER}" is replaced with the order id.
+    string return_url = 9;
+    string cancel_url = 10;
+}
+
+message CreateStoreCheckoutResponse {
+    string public_id = 1;
+    string redirect_url = 2;
+}
+
+message CapturePayPalStoreOrderRequest {
+    string public_id = 1;
+    string paypal_order_id = 2;
+}
+
+message GetPublicStoreOrderRequest {
+    string public_id = 1;
+    // Signed-in player; fills in refund details when it is their order.
+    string player_uuid = 2;
+}
+
+// An order as the buyer sees it.
+message PublicStoreOrder {
+    string public_id = 1;
+    string status = 2;
+    string player_name = 3;
+    string buyer_name = 4;
+    int64 total_cents = 5;
+    int64 refunded_cents = 6;
+    string currency = 7;
+    string provider = 8;
+    repeated string package_names = 9;
+    google.protobuf.Timestamp created_at = 10;
+    google.protobuf.Timestamp paid_at = 11;
+    bool sandbox = 12;
+    // Only for the order's player or buyer:
+    bool refund_window_open = 13;
+    string refund_request_status = 14; // "", PENDING, APPROVED, DENIED
+    bool mine = 15;
+}
+
+message ListPlayerStoreOrdersRequest { string player_uuid = 1; }
+message ListPublicStoreOrdersResponse { repeated PublicStoreOrder orders = 1; }
+
+message RequestStoreRefundRequest {
+    string public_id = 1;
+    string player_uuid = 2;
+    string reason = 3;
+}
+
+message HandleStoreWebhookRequest {
+    string provider = 1;            // STRIPE or PAYPAL
+    bytes body = 2;                 // exactly as received
+    map<string, string> headers = 3;
+}
+
+// --- Orders (staff) ---
+
+message StoreOrderLine {
+    int64 package_id = 1;
+    string package_name = 2;
+    int32 quantity = 3;
+    int64 unit_price_cents = 4;
+    int64 upgrade_credit_cents = 5;
+    int64 upgrades_entitlement_id = 6;
+}
+
+message StoreOrder {
+    int64 id = 1;
+    string public_id = 2;
+    string network_id = 3;
+    string player_uuid = 4;
+    string player_name = 5;
+    string buyer_uuid = 6;
+    string buyer_name = 7;
+    string email = 8;
+    string provider = 9;
+    bool sandbox = 10;
+    string provider_payment_id = 11;
+    string status = 12;
+    int64 subtotal_cents = 13;
+    int64 discount_cents = 14;
+    int64 total_cents = 15;
+    int64 refunded_cents = 16;
+    string currency = 17;
+    bool flagged = 18;
+    string flag_reason = 19;
+    string flag_resolved_by = 20;
+    google.protobuf.Timestamp flag_resolved_at = 21;
+    string note = 22;
+    google.protobuf.Timestamp created_at = 23;
+    google.protobuf.Timestamp paid_at = 24;
+    repeated StoreOrderLine lines = 25;
+}
+
+message ListStoreOrdersRequest {
+    string network_id = 1;
+    string player_uuid = 2;
+    string status = 3;
+    string query = 4;        // order id, player name, email or payment id
+    bool flagged_only = 5;   // unresolved flags (chargebacks, reviews)
+    int32 page_size = 6;
+    string page_token = 7;
+}
+
+message ListStoreOrdersResponse {
+    repeated StoreOrder orders = 1;
+    int32 total_count = 2;
+    string next_page_token = 3;
+}
+
+message StoreOrderEvent {
+    string kind = 1;
+    string message = 2;
+    string actor = 3;
+    google.protobuf.Timestamp created_at = 4;
+}
+
+message StoreEntitlement {
+    int64 id = 1;
+    string player_uuid = 2;
+    string network_id = 3;
+    string kind = 4;          // a StoreReward type
+    string ref = 5;
+    int64 order_id = 6;
+    int64 package_id = 7;
+    int64 paid_cents = 8;
+    google.protobuf.Timestamp starts_at = 9;
+    google.protobuf.Timestamp ends_at = 10;
+    string status = 11;       // ACTIVE, ENDED, REVOKED, REPLACED
+    string status_reason = 12;
+}
+
+message StoreRefundRequest {
+    int64 id = 1;
+    int64 order_id = 2;
+    string order_public_id = 3;
+    string player_uuid = 4;
+    string player_name = 5;
+    string reason = 6;
+    string status = 7;
+    string decided_by = 8;
+    google.protobuf.Timestamp decided_at = 9;
+    string decision_note = 10;
+    google.protobuf.Timestamp created_at = 11;
+    int64 total_cents = 12;
+}
+
+message GetStoreOrderRequest {
+    int64 id = 1;
+    string public_id = 2;
+}
+
+message StoreOrderDetail {
+    StoreOrder order = 1;
+    repeated StoreOrderEvent events = 2;
+    repeated StoreEntitlement entitlements = 3;
+    StoreRefundRequest refund_request = 4;
+    bool refund_window_open = 5;
+}
+
+message RefundStoreOrderRequest {
+    int64 order_id = 1;
+    int64 amount_cents = 2;   // 0 = everything left
+    string reason = 3;
+}
+
+message StoreOrderActionRequest {
+    int64 order_id = 1;
+    string note = 2;
+}
+
+message GrantStorePackageRequest {
+    string network_id = 1;
+    int64 package_id = 2;
+    string player_name = 3;
+    string reason = 4;
+}
+
+message ListStoreRefundRequestsRequest { string status = 1; } // "" = all
+message ListStoreRefundRequestsResponse { repeated StoreRefundRequest requests = 1; }
+
+message DecideStoreRefundRequestRequest {
+    int64 id = 1;
+    bool approve = 2;
+    string note = 3;
+}
+
+message GetStoreRevenueRequest {
+    string network_id = 1;
+    google.protobuf.Timestamp from = 2;
+    google.protobuf.Timestamp to = 3;
+}
+
+message StoreRevenueDay {
+    string day = 1;  // YYYY-MM-DD
+    int32 orders = 2;
+    int64 gross_cents = 3;
+    int64 refunded_cents = 4;
+}
+
+message StoreTopPackage {
+    int64 package_id = 1;
+    string package_name = 2;
+    int32 sold = 3;
+    int64 gross_cents = 4;
+}
+
+message StoreRevenue {
+    repeated StoreRevenueDay days = 1;
+    repeated StoreTopPackage top = 2;
+    int64 gross_cents = 3;
+    int64 refunded_cents = 4;
+    int32 orders = 5;
+}
+
+message ListPlayerStoreEntitlementsRequest {
+    string player_uuid = 1;
+    string network_id = 2;
+    bool active_only = 3;
+}
+
+message ListStoreEntitlementsResponse { repeated StoreEntitlement entitlements = 1; }
