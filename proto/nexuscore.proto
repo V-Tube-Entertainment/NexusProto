@@ -533,6 +533,9 @@ service NexusService {
     // Failing NexusCore calls since it started (per method, last hour), so a
     // broken call shows on the Health page instead of as an empty page.
     rpc GetRpcErrors(GetRpcErrorsRequest) returns (RpcErrorsResponse);
+    // What each staff member did over the last N days (punishments, reports,
+    // tickets, appeals, time on the dashboard and in game).
+    rpc GetStaffActivitySummary(GetStaffActivitySummaryRequest) returns (StaffActivitySummaryResponse);
     rpc AcknowledgeAlert(AcknowledgeAlertRequest) returns (Empty);
     rpc TriggerPelicanRestart(PelicanRestartRequest) returns (PelicanRestartResponse);
 
@@ -5183,4 +5186,35 @@ message RpcErrorStat {
 message RpcErrorsResponse {
     repeated RpcErrorStat methods = 1; // only methods with an error since start, worst first
     int64 started_at = 2;              // unix seconds Core started counting
+}
+
+message GetStaffActivitySummaryRequest {
+    int32 days = 1; // 1-365, default 30
+}
+
+message StaffActivitySummary {
+    int64 staff_account_id = 1;
+    string username = 2;
+    string minecraft_uuid = 3;
+    string group_name = 4;
+    int64 last_login_at = 5;          // unix seconds, 0 = never
+    int64 last_seen_in_game_at = 6;   // unix seconds, 0 = never
+    int64 dashboard_seconds = 7;
+    int64 in_game_seconds = 8;
+    int32 punishments = 9;
+    int32 punishments_removed = 10;
+    int32 reports_claimed = 11;
+    int32 reports_resolved = 12;
+    int32 tickets_assigned = 13;
+    int32 ticket_replies = 14;
+    int32 appeals_reviewed = 15;
+    int32 notes = 16;
+    int32 audit_actions = 17;
+    map<string, int32> actions_by_type = 18;     // audit log action types
+    map<string, int32> punishments_by_type = 19; // BAN, MUTE, KICK, WARN
+}
+
+message StaffActivitySummaryResponse {
+    repeated StaffActivitySummary staff = 1;
+    int32 days = 2;
 }
