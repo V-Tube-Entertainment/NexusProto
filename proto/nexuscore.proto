@@ -530,6 +530,9 @@ service NexusService {
     rpc UpdateHealthAlertRule(UpdateHealthAlertRuleRequest) returns (HealthAlertRule);
     rpc ListHealthAlertRules(ListHealthAlertRulesRequest) returns (ListHealthAlertRulesResponse);
     rpc ListHealthAlerts(ListHealthAlertsRequest) returns (ListHealthAlertsResponse);
+    // Failing NexusCore calls since it started (per method, last hour), so a
+    // broken call shows on the Health page instead of as an empty page.
+    rpc GetRpcErrors(GetRpcErrorsRequest) returns (RpcErrorsResponse);
     rpc AcknowledgeAlert(AcknowledgeAlertRequest) returns (Empty);
     rpc TriggerPelicanRestart(PelicanRestartRequest) returns (PelicanRestartResponse);
 
@@ -5162,3 +5165,22 @@ message PublicServerStatus {
     google.protobuf.Timestamp since = 6;
 }
 message PublicServerStatusResponse { repeated PublicServerStatus servers = 1; }
+
+message GetRpcErrorsRequest {}
+
+message RpcErrorStat {
+    string method = 1;               // e.g. ListReports
+    int32 calls_hour = 2;
+    int32 errors_hour = 3;           // every non-OK result
+    int32 server_errors_hour = 4;    // Internal, Unknown, Unavailable, DataLoss, DeadlineExceeded, Unimplemented
+    string last_code = 5;
+    string last_message = 6;
+    int64 last_error_at = 7;         // unix seconds
+    map<string, int32> codes_hour = 8;
+    int64 server_errors_total = 9;   // since Core started
+}
+
+message RpcErrorsResponse {
+    repeated RpcErrorStat methods = 1; // only methods with an error since start, worst first
+    int64 started_at = 2;              // unix seconds Core started counting
+}
