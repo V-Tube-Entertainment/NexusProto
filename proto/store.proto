@@ -389,3 +389,34 @@ message ListPlayerStoreEntitlementsRequest {
 }
 
 message ListStoreEntitlementsResponse { repeated StoreEntitlement entitlements = 1; }
+
+// ── In-game delivery (game servers and proxies) ─────────────────
+
+// One thing a server applies for a player: a LuckPerms group / FTB rank,
+// a LuckPerms permission node, or access to a server.
+message StoreGrant {
+    string kind = 1;             // RANK, PERMISSION, SERVER_ACCESS
+    string ref = 2;              // rank key, permission node, or server name
+    string luckperms_group = 3;  // RANK only ('' = none)
+    string ftbranks_rank = 4;    // RANK only ('' = none)
+    int64 ends_at_ms = 5;        // 0 = permanent
+}
+
+message GetPlayerStoreGrantsRequest {
+    string player_uuid = 1;
+    string network_id = 2;
+}
+
+message GetPlayerStoreGrantsResponse {
+    // What the player owns right now on this network: apply these.
+    repeated StoreGrant grants = 1;
+    // Things the store gave this player before that they no longer own
+    // (ended, refunded, upgraded): remove them if the player has them.
+    repeated StoreGrant revoke = 2;
+}
+
+message ListStoreGatedServersRequest { string network_id = 1; }
+
+// Servers sold as early access by a package that is switched on: only
+// players with a SERVER_ACCESS grant (or nexuscontrol.server.<name>) may join.
+message ListStoreGatedServersResponse { repeated string servers = 1; }

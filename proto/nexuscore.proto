@@ -271,6 +271,9 @@ service NexusService {
     rpc RequestStoreRefund(RequestStoreRefundRequest) returns (PublicStoreOrder);
     // Stripe/PayPal webhooks relayed by the website; NexusCore checks the signature.
     rpc HandleStoreWebhook(HandleStoreWebhookRequest) returns (Empty);
+  // In-game store delivery: servers and proxies apply ranks, permissions and early access.
+  rpc GetPlayerStoreGrants(GetPlayerStoreGrantsRequest) returns (GetPlayerStoreGrantsResponse);
+  rpc ListStoreGatedServers(ListStoreGatedServersRequest) returns (ListStoreGatedServersResponse);
 
     // --- Staff Activity ---
     rpc ListStaffActivityLog(ListStaffActivityLogRequest) returns (ListStaffActivityLogResponse);
