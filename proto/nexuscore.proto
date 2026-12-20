@@ -262,6 +262,15 @@ service NexusService {
     rpc DecideStoreRefundRequest(DecideStoreRefundRequestRequest) returns (StoreRefundRequest);
     rpc GetStoreRevenue(GetStoreRevenueRequest) returns (StoreRevenue);
     rpc ListPlayerStoreEntitlements(ListPlayerStoreEntitlementsRequest) returns (ListStoreEntitlementsResponse);
+    rpc ListStoreSubscriptions(ListStoreSubscriptionsRequest) returns (ListStoreSubscriptionsResponse);
+    rpc GetStoreSubscription(StoreItemIdRequest) returns (StoreSubscriptionDetail);
+    rpc CancelStoreSubscription(CancelStoreSubscriptionRequest) returns (StoreSubscription);
+    rpc ListStoreCoupons(ListStoreCouponsRequest) returns (ListStoreCouponsResponse);
+    rpc SaveStoreCoupon(StoreCoupon) returns (StoreCoupon);
+    rpc DeleteStoreCoupon(StoreItemIdRequest) returns (Empty);
+    rpc ListStoreGoals(ListStoreGoalsRequest) returns (ListStoreGoalsResponse);
+    rpc SaveStoreGoal(StoreGoal) returns (StoreGoal);
+    rpc DeleteStoreGoal(StoreItemIdRequest) returns (Empty);
     // --- Store (player-facing, called by the website) ---
     rpc GetStorefront(GetStorefrontRequest) returns (Storefront);
     rpc CreateStoreCheckout(CreateStoreCheckoutRequest) returns (CreateStoreCheckoutResponse);
@@ -269,11 +278,15 @@ service NexusService {
     rpc GetPublicStoreOrder(GetPublicStoreOrderRequest) returns (PublicStoreOrder);
     rpc ListPlayerStoreOrders(ListPlayerStoreOrdersRequest) returns (ListPublicStoreOrdersResponse);
     rpc RequestStoreRefund(RequestStoreRefundRequest) returns (PublicStoreOrder);
+    rpc ListPlayerStoreSubscriptions(ListPlayerStoreSubscriptionsRequest) returns (ListStoreSubscriptionsResponse);
+    rpc CancelPlayerStoreSubscription(CancelStoreSubscriptionRequest) returns (StoreSubscription);
+    rpc CheckStoreCoupon(CheckStoreCouponRequest) returns (CheckStoreCouponResponse);
     // Stripe/PayPal webhooks relayed by the website; NexusCore checks the signature.
     rpc HandleStoreWebhook(HandleStoreWebhookRequest) returns (Empty);
   // In-game store delivery: servers and proxies apply ranks, permissions and early access.
   rpc GetPlayerStoreGrants(GetPlayerStoreGrantsRequest) returns (GetPlayerStoreGrantsResponse);
   rpc ListStoreGatedServers(ListStoreGatedServersRequest) returns (ListStoreGatedServersResponse);
+  rpc GetInGameStore(GetInGameStoreRequest) returns (InGameStore);
 
     // --- Staff Activity ---
     rpc ListStaffActivityLog(ListStaffActivityLogRequest) returns (ListStaffActivityLogResponse);

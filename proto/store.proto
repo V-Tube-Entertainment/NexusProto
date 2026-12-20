@@ -34,6 +34,8 @@ message StoreSettings {
     string thank_you_message = 17;
     string updated_by = 18;
     google.protobuf.Timestamp updated_at = 19;
+    bool show_supporters = 20;   // recent/top supporter lists on the store page
+    string store_url = 21;       // the store's web address, for the in-game /store link
 }
 
 message GetStoreSettingsRequest { string network_id = 1; }
@@ -55,6 +57,8 @@ message SaveStoreSettingsRequest {
     string refund_policy_url = 13;
     int32 refund_window_days = 14;
     string thank_you_message = 15;
+    bool show_supporters = 16;
+    string store_url = 17;
 }
 
 message StoreCategory {
@@ -106,7 +110,7 @@ message StorePackage {
     int64 price_cents = 8;
     string currency = 9;
     bool custom_amount = 10;   // support packages: buyer picks, price = minimum
-    string duration = 11;      // PERMANENT, FIXED (MONTHLY later)
+    string duration = 11;      // PERMANENT, FIXED, MONTHLY (a subscription)
     int32 duration_days = 12;
     bool has_stock = 13;
     int32 stock = 14;
@@ -140,6 +144,9 @@ message StorefrontPackage {
     string blocked = 5;          // why they can't buy it, "" if they can
     google.protobuf.Timestamp owned_until = 6;
     bool owned_permanent = 7;
+    // A running sale: price_cents - sale_cents is what they pay.
+    int64 sale_cents = 8;
+    string sale_name = 9;
 }
 
 message Storefront {
@@ -155,6 +162,11 @@ message Storefront {
     repeated StoreCategory categories = 10;
     repeated StorefrontPackage packages = 11;
     repeated StoreRank ranks = 12;
+    repeated StoreGoal goals = 13;
+    bool show_supporters = 14;
+    repeated StoreSupporter recent_supporters = 15;
+    repeated StoreSupporter top_supporters = 16;   // this month
+    string store_url = 17;
 }
 
 message CreateStoreCheckoutRequest {
@@ -169,6 +181,9 @@ message CreateStoreCheckoutRequest {
     // "{ORDER}" is replaced with the order id.
     string return_url = 9;
     string cancel_url = 10;
+    string coupon_code = 11;
+    string gift_message = 12;   // to the recipient of a gift
+    bool anonymous = 13;        // keep the buyer's name off supporter lists and the gift message
 }
 
 message CreateStoreCheckoutResponse {
@@ -205,6 +220,11 @@ message PublicStoreOrder {
     bool refund_window_open = 13;
     string refund_request_status = 14; // "", PENDING, APPROVED, DENIED
     bool mine = 15;
+    int64 subscription_id = 16;        // set for subscription payments
+    string gift_message = 17;
+    bool anonymous = 18;
+    string coupon_code = 19;
+    int64 discount_cents = 20;
 }
 
 message ListPlayerStoreOrdersRequest { string player_uuid = 1; }
@@ -259,6 +279,12 @@ message StoreOrder {
     google.protobuf.Timestamp created_at = 23;
     google.protobuf.Timestamp paid_at = 24;
     repeated StoreOrderLine lines = 25;
+    int64 subscription_id = 26;
+    int64 coupon_id = 27;
+    string coupon_code = 28;
+    int64 coupon_discount_cents = 29;
+    string gift_message = 30;
+    bool anonymous = 31;
 }
 
 message ListStoreOrdersRequest {
@@ -297,6 +323,7 @@ message StoreEntitlement {
     google.protobuf.Timestamp ends_at = 10;
     string status = 11;       // ACTIVE, ENDED, REVOKED, REPLACED
     string status_reason = 12;
+    int64 subscription_id = 13;
 }
 
 message StoreRefundRequest {
@@ -420,3 +447,137 @@ message ListStoreGatedServersRequest { string network_id = 1; }
 // Servers sold as early access by a package that is switched on: only
 // players with a SERVER_ACCESS grant (or nexuscontrol.server.<name>) may join.
 message ListStoreGatedServersResponse { repeated string servers = 1; }
+
+// --- Subscriptions (monthly packages) ---
+
+message StoreSubscription {
+    int64 id = 1;
+    string provider = 2;                 // STRIPE or PAYPAL
+    string provider_subscription_id = 3;
+    string network_id = 4;
+    bool sandbox = 5;
+    int64 package_id = 6;
+    string package_name = 7;
+    string player_uuid = 8;
+    string player_name = 9;
+    string email = 10;
+    int64 price_cents = 11;
+    string currency = 12;
+    string status = 13;                  // PENDING, ACTIVE, PAST_DUE, CANCELLING, CANCELLED, EXPIRED
+    google.protobuf.Timestamp current_period_end = 14;
+    bool cancel_at_period_end = 15;
+    int64 first_order_id = 16;
+    google.protobuf.Timestamp cancelled_at = 17;
+    string cancel_reason = 18;
+    google.protobuf.Timestamp created_at = 19;
+    string first_order_public_id = 20;
+}
+
+message ListStoreSubscriptionsRequest {
+    string player_uuid = 1;
+    string status = 2;   // "" = any, LIVE = active/past due/cancelling, or one status
+    string query = 3;
+    int32 limit = 4;
+    int32 offset = 5;
+}
+
+message ListStoreSubscriptionsResponse {
+    repeated StoreSubscription subscriptions = 1;
+    int32 total = 2;
+}
+
+message StoreSubscriptionDetail {
+    StoreSubscription subscription = 1;
+    repeated StoreOrder payments = 2;
+}
+
+message CancelStoreSubscriptionRequest {
+    int64 id = 1;
+    // Player cancels (website): must be their own; always at the period end.
+    string player_uuid = 2;
+    bool immediately = 3;   // staff only: end it now (no refund)
+    string reason = 4;
+}
+
+message ListPlayerStoreSubscriptionsRequest { string player_uuid = 1; }
+
+// --- Coupons and sales ---
+
+message StoreCoupon {
+    int64 id = 1;
+    string network_id = 2;          // "" = every network
+    string code = 3;                // "" for automatic sales
+    string name = 4;
+    bool auto_apply = 5;            // a sale: applies itself to matching packages
+    int32 percent_off = 6;          // one of percent_off / amount_off_cents
+    int64 amount_off_cents = 7;
+    repeated int64 package_ids = 8; // empty package_ids and category_ids = everything
+    repeated int64 category_ids = 9;
+    int64 min_total_cents = 10;
+    int32 max_uses = 11;            // 0 = no limit
+    int32 per_player_limit = 12;    // 0 = no limit
+    google.protobuf.Timestamp starts_at = 13;
+    google.protobuf.Timestamp ends_at = 14;
+    bool enabled = 15;
+    int32 uses = 16;                // paid orders that used it
+    google.protobuf.Timestamp created_at = 17;
+}
+
+message ListStoreCouponsRequest { string network_id = 1; } // "" = all
+message ListStoreCouponsResponse { repeated StoreCoupon coupons = 1; }
+
+message CheckStoreCouponRequest {
+    string network_id = 1;
+    int64 package_id = 2;
+    string player_uuid = 3;
+    string code = 4;
+}
+
+message CheckStoreCouponResponse {
+    string name = 1;            // the discount that applies ("" = none)
+    int64 discount_cents = 2;
+    int64 price_cents = 3;      // what they would pay
+}
+
+// --- Goals and supporters ---
+
+message StoreGoal {
+    int64 id = 1;
+    string network_id = 2;      // "" = every network
+    string title = 3;
+    string description = 4;
+    int64 target_cents = 5;
+    string period = 6;          // MONTHLY or FIXED
+    google.protobuf.Timestamp starts_at = 7;
+    google.protobuf.Timestamp ends_at = 8;
+    bool enabled = 9;
+    int64 raised_cents = 10;    // in the current window (read only)
+    google.protobuf.Timestamp window_start = 11;
+    google.protobuf.Timestamp window_end = 12;
+}
+
+message ListStoreGoalsRequest { string network_id = 1; } // "" = all
+message ListStoreGoalsResponse { repeated StoreGoal goals = 1; }
+
+message StoreSupporter {
+    string player_uuid = 1;
+    string player_name = 2;
+    string package_name = 3;    // recent list
+    int64 total_cents = 4;      // top list
+    google.protobuf.Timestamp at = 5;
+}
+
+// --- In-game /store (game servers) ---
+
+message GetInGameStoreRequest {
+    string network_id = 1;
+    string player_uuid = 2;
+}
+
+message InGameStore {
+    bool enabled = 1;
+    string store_name = 2;
+    string store_url = 3;
+    repeated StoreCategory categories = 4;
+    repeated StorefrontPackage packages = 5;   // no rewards or descriptions
+}
