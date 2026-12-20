@@ -76,6 +76,17 @@ message PunishmentTemplate {
     string reason = 4;
     int64 duration = 5;
     google.protobuf.Timestamp created_at = 6;
+    // Escalation ladder: the Nth offence (punishments from this template that
+    // were not lifted) gets step N; offences past the end repeat the last step.
+    // Empty means the template's own type/duration every time.
+    repeated PunishmentLadderStep steps = 7;
+    // Only offences from the last reset_days count (0 = all time).
+    int32 reset_days = 8;
+}
+
+message PunishmentLadderStep {
+    string type = 1;     // BAN, MUTE, KICK, WARN
+    int64 duration = 2;  // seconds; 0 = permanent (BAN/MUTE)
 }
 
 message Punishment {
@@ -200,6 +211,7 @@ message Report {
     string server_name = 11;
     google.protobuf.Timestamp created_at = 12;
     google.protobuf.Timestamp updated_at = 13;
+    int32 punishment_id = 14; // set when staff punished from this report
 }
 
 message PlayerNote {

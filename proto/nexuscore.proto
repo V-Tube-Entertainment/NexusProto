@@ -29,6 +29,13 @@ service NexusService {
     rpc CreateTemplate(CreateTemplateRequest) returns (PunishmentTemplate);
     rpc ListTemplates(ListTemplatesRequest) returns (ListTemplatesResponse);
     rpc DeleteTemplate(DeleteTemplateRequest) returns (Empty);
+    rpc UpdateTemplate(UpdateTemplateRequest) returns (PunishmentTemplate);
+    // What applying a template to a player would do right now (ladder step).
+    rpc PreviewTemplatePunishment(PreviewTemplatePunishmentRequest) returns (TemplatePunishmentPreview);
+    // Where new reports are announced (Discord webhooks per network + default).
+    rpc GetReportAlertSettings(GetReportAlertSettingsRequest) returns (ReportAlertSettingsResponse);
+    rpc SaveReportAlertSetting(SaveReportAlertSettingRequest) returns (ReportAlertSetting);
+    rpc TestReportAlert(TestReportAlertRequest) returns (Empty);
     rpc CreateAppeal(CreateAppealRequest) returns (BanAppeal);
     rpc ReviewAppeal(ReviewAppealRequest) returns (BanAppeal);
     rpc ListAppeals(ListAppealsRequest) returns (ListAppealsResponse);
@@ -1147,6 +1154,8 @@ message CreatePunishmentRequest {
     int64 duration = 9;
     string network_id = 10;
     string server_name = 11;
+    // Punishing from a report: the report is linked and resolved.
+    int32 report_id = 12;
 }
 
 message UpdatePunishmentRequest {
@@ -1183,6 +1192,60 @@ message CreateTemplateRequest {
     string type = 2;
     string reason = 3;
     int64 duration = 4;
+    repeated PunishmentLadderStep steps = 5;
+    int32 reset_days = 6;
+}
+
+message UpdateTemplateRequest {
+    int32 id = 1;
+    string name = 2;
+    string type = 3;
+    string reason = 4;
+    int64 duration = 5;
+    repeated PunishmentLadderStep steps = 6;
+    int32 reset_days = 7;
+}
+
+message PreviewTemplatePunishmentRequest {
+    int32 template_id = 1;
+    string target_uuid = 2;
+    string target_name = 3; // used when the UUID is unknown
+}
+
+message TemplatePunishmentPreview {
+    int32 template_id = 1;
+    string template_name = 2;
+    int32 prior_offences = 3; // counted offences before this one
+    int32 step = 4;           // 1-based ladder step this punishment uses
+    int32 total_steps = 5;
+    string type = 6;
+    int64 duration = 7;
+    string reason = 8;
+}
+
+message ReportAlertSetting {
+    string network_id = 1;          // "" = default for networks without their own
+    bool discord_enabled = 2;
+    bool has_discord_webhook = 3;   // the URL itself is never returned
+    string discord_role_id = 4;     // role to ping, optional
+}
+
+message GetReportAlertSettingsRequest {}
+
+message ReportAlertSettingsResponse {
+    repeated ReportAlertSetting settings = 1;
+}
+
+message SaveReportAlertSettingRequest {
+    string network_id = 1;
+    bool discord_enabled = 2;
+    string discord_webhook_url = 3; // empty keeps the stored one
+    bool clear_discord_webhook = 4;
+    string discord_role_id = 5;
+}
+
+message TestReportAlertRequest {
+    string network_id = 1;
 }
 
 message ListTemplatesRequest {
