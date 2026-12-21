@@ -2325,6 +2325,7 @@ message OnlinePlayer {
     string server_name = 3;
     bool staff = 4;     // has a linked staff account
     bool vanished = 5;  // callers should hide these from non-staff viewers
+    string edition = 6; // "JAVA" or "BEDROCK"
 }
 
 // --- Analytics ---
