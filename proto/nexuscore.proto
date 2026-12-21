@@ -328,6 +328,8 @@ service NexusService {
     rpc UpdateManagedServer(UpdateManagedServerRequest) returns (ManagedServer);
     rpc DeleteManagedServer(DeleteManagedServerRequest) returns (Empty);
     rpc RotateManagedServerApiKey(RotateManagedServerApiKeyRequest) returns (RotateManagedServerApiKeyResponse);
+    // Servers Bedrock players may not join: flagged java_only, or modded (Forge, Fabric, NeoForge). Proxies poll it.
+    rpc ListJavaOnlyServers(ListJavaOnlyServersRequest) returns (ListJavaOnlyServersResponse);
 
     // --- Server groups ---
     rpc ListServerGroups(ListServerGroupsRequest) returns (ListServerGroupsResponse);
@@ -391,6 +393,8 @@ service NexusService {
     rpc GetUniquePlayers(GetUniquePlayersRequest) returns (GetUniquePlayersResponse);
     rpc GetVersionDistribution(GetVersionDistributionRequest) returns (DistributionResponse);
     rpc GetCountryDistribution(GetCountryDistributionRequest) returns (DistributionResponse);
+    // Distinct players per edition (JAVA, BEDROCK) who joined in the last 30 days.
+    rpc GetEditionDistribution(GetEditionDistributionRequest) returns (DistributionResponse);
     rpc GetPeakHours(GetPeakHoursRequest) returns (GetPeakHoursResponse);
     rpc GetServerBreakdown(GetServerBreakdownRequest) returns (GetServerBreakdownResponse);
     rpc GetLeaderboard(GetLeaderboardRequest) returns (GetLeaderboardResponse);
@@ -2354,6 +2358,10 @@ message GetUniquePlayersResponse {
     int32 count = 1;
 }
 
+message GetEditionDistributionRequest {
+    string network_id = 1;
+}
+
 message GetVersionDistributionRequest {
     string network_id = 1;
 }
@@ -2656,6 +2664,7 @@ message CreateManagedServerRequest {
     string description = 6;
     string default_currency_code = 7;
     string forwarding_mode = 8; // Nolan multi-forwarding override; empty = inherit
+    bool java_only = 9;
 }
 message CreateManagedServerResponse {
     ManagedServer server = 1;
@@ -2671,7 +2680,10 @@ message UpdateManagedServerRequest {
     string description = 7;
     string default_currency_code = 8;
     string forwarding_mode = 9; // Nolan multi-forwarding override; empty = inherit
+    bool java_only = 10;
 }
+message ListJavaOnlyServersRequest { string network_id = 1; }
+message ListJavaOnlyServersResponse { repeated string servers = 1; }
 message DeleteManagedServerRequest { int64 id = 1; }
 message RotateManagedServerApiKeyRequest { int64 id = 1; }
 message RotateManagedServerApiKeyResponse { string api_key = 1; }
@@ -3190,7 +3202,8 @@ message RegisterPermissionRequest { string namespace = 1; repeated string permis
 
 // --- Players ---
 message GetProfileRequest { string uuid = 1; }
-message SearchPlayersRequest { string query = 1; int32 page_size = 2; string page_token = 3; }
+// edition: "JAVA" or "BEDROCK" keeps players whose last join was on that edition; empty = all.
+message SearchPlayersRequest { string query = 1; int32 page_size = 2; string page_token = 3; string edition = 4; }
 message SearchPlayersResponse { repeated PlayerProfile profiles = 1; string next_page_token = 2; int32 total_count = 3; }
 message GetAltsRequest { string uuid = 1; }
 message GetAltsResponse { repeated AltLink alts = 1; }

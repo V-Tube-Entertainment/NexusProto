@@ -1151,6 +1151,9 @@ message ManagedServer {
     // (non-invasive multi-forwarding). One of: NONE, LEGACY, BUNGEEGUARD, MODERN.
     // Empty = inherit the proxy's global player-info-forwarding-mode.
     string forwarding_mode = 15;
+    // Bedrock players (Geyser) may not join. Forge, Fabric and NeoForge servers
+    // are always Java only, whatever this says; see ListJavaOnlyServers.
+    bool java_only = 16;
 }
 
 message ServerGroup {
