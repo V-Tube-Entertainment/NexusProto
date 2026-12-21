@@ -1413,6 +1413,9 @@ message PlayerJoinRequest {
     string network_id = 5;
     string server_name = 6;
     string proxy_id = 7;
+    // "JAVA" or "BEDROCK" (joined through Geyser/Floodgate). Empty: Core decides
+    // from the UUID (Floodgate UUIDs start 00000000-0000-0000-).
+    string edition = 8;
 }
 
 message PlayerJoinResponse {
