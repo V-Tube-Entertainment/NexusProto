@@ -2752,3 +2752,29 @@ message Schematic {
     google.protobuf.Timestamp updated_at = 19;
     string category = 20;        // optional grouping, e.g. "Farms"
 }
+
+// ============================================================
+// FTB Teams (copied from modded servers; one-way, read only)
+// ============================================================
+
+// A party team from FTB Teams on one server. FTB keeps teams per server, so the
+// same name on two servers is two teams.
+message FtbTeam {
+    string network_id = 1;
+    string server_name = 2;
+    string team_id = 3;          // FTB's team UUID
+    string name = 4;
+    string color = 5;            // #RRGGBB, or "" when unknown
+    string owner_uuid = 6;
+    string owner_name = 7;       // filled in by NexusCore
+    repeated FtbTeamMember members = 8;
+    google.protobuf.Timestamp created_at = 9;  // first seen by Nexus
+    google.protobuf.Timestamp updated_at = 10;
+}
+
+message FtbTeamMember {
+    string player_uuid = 1;
+    string player_name = 2;      // filled in by NexusCore
+    string rank = 3;             // owner | officer | member
+    google.protobuf.Timestamp joined_at = 4;  // first seen by Nexus
+}

@@ -330,6 +330,10 @@ service NexusService {
     rpc RotateManagedServerApiKey(RotateManagedServerApiKeyRequest) returns (RotateManagedServerApiKeyResponse);
     // Servers Bedrock players may not join: flagged java_only, or modded (Forge, Fabric, NeoForge). Proxies poll it.
     rpc ListJavaOnlyServers(ListJavaOnlyServersRequest) returns (ListJavaOnlyServersResponse);
+    // FTB Teams: modded servers send their whole party list when it changes.
+    rpc SyncFtbTeams(SyncFtbTeamsRequest) returns (SyncFtbTeamsResponse);
+    rpc ListFtbTeams(ListFtbTeamsRequest) returns (ListFtbTeamsResponse);
+    rpc GetPlayerFtbTeams(GetPlayerFtbTeamsRequest) returns (GetPlayerFtbTeamsResponse);
 
     // --- Server groups ---
     rpc ListServerGroups(ListServerGroupsRequest) returns (ListServerGroupsResponse);
@@ -5636,4 +5640,46 @@ message PlayerProgress {
     int64 votes_month = 7;
     repeated PlayerAchievement achievements = 8;
     int32 achievement_points = 9;
+}
+
+// ---- FTB Teams ----
+
+// Every party team on one server; teams missing from the list are removed.
+// initial = first sync since the server started: changes are saved but no
+// team.created / team.joined webhooks are sent for them.
+message SyncFtbTeamsRequest {
+    string network_id = 1;
+    string server_name = 2;
+    repeated FtbTeam teams = 3;
+    bool initial = 4;
+}
+
+message SyncFtbTeamsResponse {
+    int32 created = 1;
+    int32 removed = 2;
+    int32 joined = 3;
+}
+
+message ListFtbTeamsRequest {
+    string network_id = 1;
+    string server_name = 2;      // "" = every server
+    string query = 3;            // team or member name
+    int32 limit = 4;
+    int32 offset = 5;
+}
+
+message ListFtbTeamsResponse {
+    repeated FtbTeam teams = 1;
+    int32 total = 2;
+    repeated string servers = 3; // servers that have sent teams
+}
+
+message GetPlayerFtbTeamsRequest {
+    string player_uuid = 1;
+    string network_id = 2;       // "" = every network
+}
+
+message GetPlayerFtbTeamsResponse {
+    repeated FtbTeam teams = 1;  // at most one per server
+    string current_server = 2;   // where the player is now, "" when offline
 }
