@@ -904,6 +904,18 @@ service NexusService {
     rpc SaveKit(SaveKitRequest) returns (Kit);
     rpc DeleteKit(DeleteKitRequest) returns (Empty);
 
+    // NexusTournament casual queues: staff define queues per minigame and
+    // mode; players (or a party, through its leader) queue; NexusCore
+    // matchmakes and creates engine matches; rated queues keep ratings.
+    rpc ListMatchQueues(ListMatchQueuesRequest) returns (ListMatchQueuesResponse);
+    rpc SaveMatchQueue(SaveMatchQueueRequest) returns (MatchQueue);
+    rpc DeleteMatchQueue(DeleteMatchQueueRequest) returns (Empty);
+    rpc JoinMatchQueue(JoinMatchQueueRequest) returns (MatchQueueStatus);
+    rpc LeaveMatchQueue(LeaveMatchQueueRequest) returns (LeaveMatchQueueResponse);
+    rpc GetMatchQueueStatus(GetMatchQueueStatusRequest) returns (MatchQueueStatus);
+    rpc ListQueueRatings(ListQueueRatingsRequest) returns (ListQueueRatingsResponse);
+    rpc GetPlayerQueueRatings(GetPlayerQueueRatingsRequest) returns (GetPlayerQueueRatingsResponse);
+
     // --- Cosmetics (Phase 4A) ---
     rpc CreateCosmetic(CreateCosmeticRequest) returns (Cosmetic);
     rpc UpdateCosmetic(UpdateCosmeticRequest) returns (Cosmetic);
@@ -5890,3 +5902,105 @@ message DeleteKitRequest {
     string network_id = 1;
     string name = 2;
 }
+
+// A casual queue. Matches have team_count teams of team_size players; once
+// the oldest group has waited fill_seconds, a match may start with as few as
+// min_team_count full teams (free-for-all lobbies).
+message MatchQueue {
+    int64 id = 1;
+    string network_id = 2;
+    string name = 3;                 // lowercase id used by /play
+    string display_name = 4;
+    string description = 5;
+    string icon = 6;                 // material name for menus
+    string game_id = 7;
+    string map_name = 8;             // "" = any map the server has
+    int32 team_size = 9;
+    int32 team_count = 10;
+    int32 min_team_count = 11;       // 0 = team_count
+    int32 fill_seconds = 12;
+    bool rated = 13;
+    string rating_key = 14;          // ratings shared by queues with the same key; "" = game_id
+    bool allow_parties = 15;
+    string rules_json = 16;          // same keys as a tournament's "rules"
+    string settings_json = 17;
+    bool enabled = 18;
+    int32 sort_order = 19;
+    int32 waiting_players = 20;      // read only
+    int32 waiting_groups = 21;       // read only
+    google.protobuf.Timestamp created_at = 22;
+    google.protobuf.Timestamp updated_at = 23;
+}
+
+message ListMatchQueuesRequest {
+    string network_id = 1;
+    bool enabled_only = 2;
+}
+message ListMatchQueuesResponse { repeated MatchQueue queues = 1; }
+
+message SaveMatchQueueRequest { MatchQueue queue = 1; }   // id 0 = create
+message DeleteMatchQueueRequest { int64 id = 1; }
+
+message JoinMatchQueueRequest {
+    string network_id = 1;
+    string queue_name = 2;
+    string player_uuid = 3;
+    string player_name = 4;
+}
+
+message MatchQueueStatus {
+    bool queued = 1;
+    string queue_name = 2;
+    string display_name = 3;
+    string leader_uuid = 4;
+    repeated string member_uuids = 5;
+    google.protobuf.Timestamp joined_at = 6;
+    int32 waiting_players = 7;
+    int32 rating = 8;                // the group's rating in a rated queue
+    bool rated = 9;
+}
+
+message LeaveMatchQueueRequest {
+    string network_id = 1;
+    string player_uuid = 2;
+}
+message LeaveMatchQueueResponse {
+    bool left = 1;
+    string queue_name = 2;
+    repeated string member_uuids = 3;
+}
+
+message GetMatchQueueStatusRequest {
+    string network_id = 1;
+    string player_uuid = 2;
+}
+
+message QueueRating {
+    string network_id = 1;
+    string rating_key = 2;
+    string player_uuid = 3;
+    string player_name = 4;
+    int32 rating = 5;
+    int32 games = 6;
+    int32 wins = 7;
+    int32 losses = 8;
+    int32 draws = 9;
+    int32 rank = 10;                 // 1-based in leaderboards; 0 elsewhere
+    google.protobuf.Timestamp updated_at = 11;
+}
+
+message ListQueueRatingsRequest {
+    string network_id = 1;
+    string rating_key = 2;
+    int32 limit = 3;                 // default 50, max 500
+}
+message ListQueueRatingsResponse {
+    repeated QueueRating ratings = 1;
+    repeated string rating_keys = 2; // every key with ratings on the network
+}
+
+message GetPlayerQueueRatingsRequest {
+    string network_id = 1;
+    string player_uuid = 2;
+}
+message GetPlayerQueueRatingsResponse { repeated QueueRating ratings = 1; }
