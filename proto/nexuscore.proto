@@ -930,6 +930,27 @@ service NexusService {
     rpc ListMinigameLeaderboard(ListMinigameLeaderboardRequest) returns (ListMinigameLeaderboardResponse);
     rpc ListMinigameStatKeys(ListMinigameStatKeysRequest) returns (ListMinigameStatKeysResponse);
 
+    // Player sign-ups (website and in game). Errors with FAILED_PRECONDITION
+    // carry a message for the player. A team tournament's entry is a team:
+    // the captain names it and invites teammates (who accept) or shares the
+    // invite code as a link.
+    rpc GetTournamentRegistration(GetTournamentRegistrationRequest) returns (TournamentRegistration);
+    rpc SignUpForTournament(SignUpForTournamentRequest) returns (TournamentRegistration);
+    rpc InviteTournamentTeammates(InviteTournamentTeammatesRequest) returns (TournamentRegistration);
+    rpc RespondTournamentInvite(RespondTournamentInviteRequest) returns (TournamentRegistration);
+    rpc GetTournamentTeamByCode(GetTournamentTeamByCodeRequest) returns (TournamentTeamByCode);
+    rpc JoinTournamentTeamByCode(JoinTournamentTeamByCodeRequest) returns (TournamentRegistration);
+    rpc LeaveTournament(LeaveTournamentRequest) returns (TournamentRegistration);
+    rpc RemoveTournamentTeammate(RemoveTournamentTeammateRequest) returns (TournamentRegistration);
+    rpc RenameTournamentTeam(RenameTournamentTeamRequest) returns (TournamentTeam);
+    rpc NewTournamentInviteCode(NewTournamentInviteCodeRequest) returns (TournamentRegistration);
+    rpc WithdrawTournamentTeam(WithdrawTournamentTeamRequest) returns (ListTournamentTeamsResponse);
+    rpc ListTournamentTeams(ListTournamentTeamsRequest) returns (ListTournamentTeamsResponse);
+    rpc ListPlayerTournaments(ListPlayerTournamentsRequest) returns (ListPlayerTournamentsResponse);
+    // Extra words refused in player-chosen names, per network.
+    rpc GetNameFilterWords(GetNameFilterWordsRequest) returns (NameFilterWords);
+    rpc SetNameFilterWords(NameFilterWords) returns (NameFilterWords);
+
     // --- Cosmetics (Phase 4A) ---
     rpc CreateCosmetic(CreateCosmeticRequest) returns (Cosmetic);
     rpc UpdateCosmetic(UpdateCosmeticRequest) returns (Cosmetic);
@@ -6090,6 +6111,135 @@ message MinigameStatKeys {
     repeated string stats = 2;
 }
 message ListMinigameStatKeysResponse { repeated MinigameStatKeys games = 1; }
+
+message TournamentTeamMember {
+    string player_uuid = 1;
+    string player_name = 2;
+    string role = 3;               // CAPTAIN, MEMBER
+    string status = 4;             // ACCEPTED, INVITED
+}
+
+message TournamentTeam {
+    int64 id = 1;                  // tournament team id (team_reg_id)
+    int64 tournament_id = 2;
+    int64 team_id = 3;             // the teams row; the entrant's team_id
+    string name = 4;
+    string captain_uuid = 5;
+    string invite_code = 6;        // members and staff only
+    string status = 7;             // FORMING, ENTERED
+    repeated TournamentTeamMember members = 8;
+    int32 placement = 9;
+}
+
+message TournamentRegistration {
+    int64 tournament_id = 1;
+    int32 team_size = 2;           // 1 for solo tournaments
+    int32 min_team_size = 3;
+    bool web_signups = 4;
+    bool solo_entered = 5;
+    TournamentTeam team = 6;       // the player's team, if any
+    repeated TournamentTeam invites = 7;
+}
+
+message GetTournamentRegistrationRequest {
+    int64 tournament_id = 1;
+    string player_uuid = 2;        // "" = settings only
+}
+
+message SignUpForTournamentRequest {
+    int64 tournament_id = 1;
+    string player_uuid = 2;
+    string player_name = 3;
+    string team_name = 4;          // team tournaments
+    repeated string invitees = 5;  // usernames to invite
+}
+
+message InviteTournamentTeammatesRequest {
+    int64 tournament_id = 1;
+    string player_uuid = 2;        // the captain
+    string player_name = 3;
+    repeated string usernames = 4;
+}
+
+message RespondTournamentInviteRequest {
+    int64 tournament_id = 1;
+    int64 team_reg_id = 2;
+    string player_uuid = 3;
+    string player_name = 4;
+    bool accept = 5;
+}
+
+message GetTournamentTeamByCodeRequest { string code = 1; }
+message TournamentTeamByCode {
+    TournamentTeam team = 1;       // accepted and invited members, no code
+    Tournament tournament = 2;
+    int32 team_size = 3;
+}
+
+message JoinTournamentTeamByCodeRequest {
+    string code = 1;
+    string player_uuid = 2;
+    string player_name = 3;
+}
+
+message LeaveTournamentRequest {
+    int64 tournament_id = 1;
+    string player_uuid = 2;
+}
+
+message RemoveTournamentTeammateRequest {
+    int64 tournament_id = 1;
+    string captain_uuid = 2;
+    string player_uuid = 3;
+}
+
+message RenameTournamentTeamRequest {
+    int64 tournament_id = 1;
+    int64 team_reg_id = 2;         // staff: any team
+    string player_uuid = 3;        // captain renaming their own team
+    bool staff = 4;                // needs tournament.manage; skips the captain and open-sign-ups checks
+    string name = 5;
+}
+
+message NewTournamentInviteCodeRequest {
+    int64 tournament_id = 1;
+    string player_uuid = 2;        // the captain
+}
+
+message WithdrawTournamentTeamRequest {
+    int64 tournament_id = 1;
+    int64 team_reg_id = 2;
+}
+
+message ListTournamentTeamsRequest {
+    int64 tournament_id = 1;
+    bool include_pending = 2;      // invited players and invite codes (staff)
+}
+message ListTournamentTeamsResponse { repeated TournamentTeam teams = 1; }
+
+message PlayerTournamentEntry {
+    Tournament tournament = 1;
+    bool solo = 2;
+    TournamentTeam team = 3;       // accepted members, no code
+    bool invited = 4;              // an open invite, not on the team yet
+    bool captain = 5;
+    bool entered = 6;
+    int32 placement = 7;
+    google.protobuf.Timestamp eliminated_at = 8;
+}
+
+message ListPlayerTournamentsRequest {
+    string player_uuid = 1;
+    bool include_invites = 2;
+    int32 limit = 3;
+}
+message ListPlayerTournamentsResponse { repeated PlayerTournamentEntry entries = 1; }
+
+message GetNameFilterWordsRequest { string network_id = 1; }
+message NameFilterWords {
+    string network_id = 1;
+    repeated string words = 2;
+}
 
 message GetTournamentHeatsResponse {
     repeated TournamentHeat heats = 1;
