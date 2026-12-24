@@ -916,6 +916,10 @@ service NexusService {
     rpc ListQueueRatings(ListQueueRatingsRequest) returns (ListQueueRatingsResponse);
     rpc GetPlayerQueueRatings(GetPlayerQueueRatingsRequest) returns (GetPlayerQueueRatingsResponse);
 
+    // HEATS and POINTS tournaments: every heat (one free-for-all match) and
+    // the running points standings.
+    rpc GetTournamentHeats(GetTournamentHeatsRequest) returns (GetTournamentHeatsResponse);
+
     // --- Cosmetics (Phase 4A) ---
     rpc CreateCosmetic(CreateCosmeticRequest) returns (Cosmetic);
     rpc UpdateCosmetic(UpdateCosmeticRequest) returns (Cosmetic);
@@ -6004,3 +6008,48 @@ message GetPlayerQueueRatingsRequest {
     string player_uuid = 2;
 }
 message GetPlayerQueueRatingsResponse { repeated QueueRating ratings = 1; }
+
+message TournamentHeatEntrant {
+    int64 team_id = 1;
+    string player_uuid = 2;
+    string display_name = 3;
+    int32 placement = 4;           // 0 = not finished
+    int32 points = 5;
+    bool advanced = 6;
+}
+
+message TournamentHeat {
+    int64 id = 1;
+    int64 tournament_id = 2;
+    int32 round = 3;
+    int32 heat = 4;
+    int64 match_id = 5;
+    string game_id = 6;
+    string status = 7;             // PENDING, DONE
+    repeated TournamentHeatEntrant entrants = 8;
+    google.protobuf.Timestamp completed_at = 9;
+}
+
+message TournamentPointsStanding {
+    int64 team_id = 1;
+    string player_uuid = 2;
+    string display_name = 3;
+    int32 points = 4;
+    int32 heats = 5;
+    int32 wins = 6;
+    int32 best_placement = 7;
+    int32 last_round = 8;          // the furthest round reached
+    bool advanced = 9;             // HEATS: went through from last_round
+}
+
+message GetTournamentHeatsRequest { int64 tournament_id = 1; }
+
+message GetTournamentHeatsResponse {
+    repeated TournamentHeat heats = 1;
+    repeated TournamentPointsStanding standings = 2;
+    int32 heat_size = 3;
+    int32 advance = 4;
+    int32 rounds = 5;
+    repeated string games = 6;
+    repeated int32 points_table = 7;
+}
