@@ -2335,6 +2335,12 @@ message Match {
     google.protobuf.Timestamp ended_at = 12;
     google.protobuf.Timestamp created_at = 13;
     google.protobuf.Timestamp updated_at = 14;
+    // Match engine (NexusTournament): which minigame, which map, and when the
+    // match was placed on a game server and that server had its map ready.
+    string game_id = 15;         // empty = not run by the match engine
+    string map_name = 16;        // empty = the game server picks one
+    google.protobuf.Timestamp placed_at = 17;
+    google.protobuf.Timestamp prepared_at = 18;
 }
 
 message MatchParticipant {

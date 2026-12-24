@@ -886,6 +886,19 @@ service NexusService {
     rpc AdvanceMatch(AdvanceMatchRequest) returns (Tournament);
     rpc GetStandings(GetStandingsRequest) returns (GetStandingsResponse);
 
+    // --- Match engine (NexusTournament game servers) ---
+    // Game servers report what they can host every few seconds; the response
+    // lists matches Core has placed on that server that it hasn't prepared yet
+    // (so a missed match.assigned event is never lost) and matches it reports
+    // as running that Core has ended, so the server cleans them up.
+    rpc ReportGameServer(ReportGameServerRequest) returns (ReportGameServerResponse);
+    rpc ListGameServers(ListGameServersRequest) returns (ListGameServersResponse);
+    // The game server has the match's map loaded: Core sends the players there.
+    rpc MatchPrepared(MatchPreparedRequest) returns (Match);
+    // Final result of an engine match, idempotent by result_key: records
+    // placements, ends the match and advances the tournament bracket.
+    rpc ReportMatchResult(ReportMatchResultRequest) returns (Match);
+
     // --- Cosmetics (Phase 4A) ---
     rpc CreateCosmetic(CreateCosmeticRequest) returns (Cosmetic);
     rpc UpdateCosmetic(UpdateCosmeticRequest) returns (Cosmetic);
@@ -4166,6 +4179,8 @@ message CreateMatchRequest {
     string server_name = 5;
     string metadata_json = 6;
     google.protobuf.Timestamp scheduled_for = 7;
+    string game_id = 8;          // set = the match engine places and runs it
+    string map_name = 9;
 }
 
 message UpdateMatchRequest {
@@ -5760,4 +5775,67 @@ message GetCoinFlowResponse {
     repeated CoinFlowPlayer top_depositors = 3;  // most deposited in the period, at most 20
     double deposited = 4;
     double withdrawn = 5;
+}
+
+// --- Match engine ---
+message GameCapacity {
+    string game_id = 1;
+    int32 max_instances = 2;     // matches of this game the server can run at once
+    repeated string maps = 3;
+    int32 min_players = 4;
+    int32 max_players = 5;       // per match
+}
+
+message GameServer {
+    string network_id = 1;
+    string server_name = 2;
+    bool accepting = 3;          // false = draining: keep running, take no new matches
+    int32 max_players = 4;
+    int32 player_count = 5;
+    repeated GameCapacity games = 6;
+    repeated int64 active_match_ids = 7;
+    string plugin_version = 8;
+    google.protobuf.Timestamp reported_at = 9;
+    int32 placed_matches = 10;   // Core's count of matches placed here and not ended
+}
+
+message ReportGameServerRequest {
+    GameServer server = 1;
+}
+
+message ReportGameServerResponse {
+    repeated Match assigned = 1;
+    repeated int64 ended_match_ids = 2;
+    int32 report_interval_seconds = 3;
+}
+
+message ListGameServersRequest {
+    string network_id = 1;
+}
+
+message ListGameServersResponse {
+    repeated GameServer servers = 1;
+}
+
+message MatchPreparedRequest {
+    int64 match_id = 1;
+    string server_name = 2;
+    string map_name = 3;         // the map the server chose
+}
+
+message MatchPlacement {
+    int64 team_id = 1;
+    string player_uuid = 2;
+    int32 placement = 3;         // 1 = winner; ties share a placement
+    int64 score = 4;
+}
+
+message ReportMatchResultRequest {
+    int64 match_id = 1;
+    string result_key = 2;       // idempotency key, e.g. "<server>:<matchId>"
+    repeated MatchPlacement placements = 3;
+    string score_json = 4;
+    string stats_json = 5;       // per-player stats, game-defined
+    string server_name = 6;
+    string reason = 7;           // how it ended: "elimination", "score", "time", "forfeit"
 }
