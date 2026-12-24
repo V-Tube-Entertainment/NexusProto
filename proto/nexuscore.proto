@@ -920,6 +920,16 @@ service NexusService {
     // the running points standings.
     rpc GetTournamentHeats(GetTournamentHeatsRequest) returns (GetTournamentHeatsResponse);
 
+    // Watch a running engine match: the match's server is told to expect the
+    // spectator (event match.spectate) and the proxy moves them there.
+    rpc SpectateMatch(SpectateMatchRequest) returns (Match);
+
+    // Per-minigame player stats from match results (games, wins, losses,
+    // top3 and the counters each minigame reports).
+    rpc GetPlayerMinigameStats(GetPlayerMinigameStatsRequest) returns (GetPlayerMinigameStatsResponse);
+    rpc ListMinigameLeaderboard(ListMinigameLeaderboardRequest) returns (ListMinigameLeaderboardResponse);
+    rpc ListMinigameStatKeys(ListMinigameStatKeysRequest) returns (ListMinigameStatKeysResponse);
+
     // --- Cosmetics (Phase 4A) ---
     rpc CreateCosmetic(CreateCosmeticRequest) returns (Cosmetic);
     rpc UpdateCosmetic(UpdateCosmeticRequest) returns (Cosmetic);
@@ -6043,6 +6053,43 @@ message TournamentPointsStanding {
 }
 
 message GetTournamentHeatsRequest { int64 tournament_id = 1; }
+
+message SpectateMatchRequest {
+    string network_id = 1;
+    string spectator_uuid = 2;
+    string target_uuid = 3;        // watch the match this player is in, or
+    int64 match_id = 4;            // this match
+}
+
+message MinigameStat {
+    string game_id = 1;
+    string stat = 2;
+    int64 value = 3;
+    string player_uuid = 4;
+    string player_name = 5;
+    int32 rank = 6;                // leaderboards only
+}
+
+message GetPlayerMinigameStatsRequest {
+    string network_id = 1;         // "" = every network
+    string player_uuid = 2;
+}
+message GetPlayerMinigameStatsResponse { repeated MinigameStat stats = 1; }
+
+message ListMinigameLeaderboardRequest {
+    string network_id = 1;
+    string game_id = 2;
+    string stat = 3;               // "wins", "games", "kills", ...
+    int32 limit = 4;               // default 50, max 500
+}
+message ListMinigameLeaderboardResponse { repeated MinigameStat entries = 1; }
+
+message ListMinigameStatKeysRequest { string network_id = 1; }
+message MinigameStatKeys {
+    string game_id = 1;
+    repeated string stats = 2;
+}
+message ListMinigameStatKeysResponse { repeated MinigameStatKeys games = 1; }
 
 message GetTournamentHeatsResponse {
     repeated TournamentHeat heats = 1;
