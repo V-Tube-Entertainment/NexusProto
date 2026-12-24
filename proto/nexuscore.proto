@@ -898,6 +898,11 @@ service NexusService {
     // Final result of an engine match, idempotent by result_key: records
     // placements, ends the match and advances the tournament bracket.
     rpc ReportMatchResult(ReportMatchResultRequest) returns (Match);
+    // Kits: inventories saved in game (/t kit save) that tournaments hand out.
+    rpc ListKits(ListKitsRequest) returns (ListKitsResponse);
+    rpc GetKit(GetKitRequest) returns (Kit);
+    rpc SaveKit(SaveKitRequest) returns (Kit);
+    rpc DeleteKit(DeleteKitRequest) returns (Empty);
 
     // --- Cosmetics (Phase 4A) ---
     rpc CreateCosmetic(CreateCosmeticRequest) returns (Cosmetic);
@@ -5838,4 +5843,50 @@ message ReportMatchResultRequest {
     string stats_json = 5;       // per-player stats, game-defined
     string server_name = 6;
     string reason = 7;           // how it ended: "elimination", "score", "time", "forfeit"
+}
+
+// --- Kits ---
+// One item of a kit, for showing it; the plugin gives the kit from contents.
+message KitItem {
+    int32 slot = 1;              // 0-35 inventory, 36-39 boots..helmet, 40 offhand
+    string material = 2;         // e.g. "minecraft:iron_sword"
+    int32 amount = 3;
+    string name = 4;             // custom name, plain text
+    repeated string enchantments = 5;  // "sharpness 2"
+}
+
+message Kit {
+    int64 id = 1;
+    string network_id = 2;
+    string name = 3;             // lowercase id, unique per network
+    string description = 4;
+    string contents = 5;         // plugin-serialized items (opaque to Core)
+    repeated KitItem items = 6;
+    string icon = 7;             // material for menus
+    string updated_by = 8;
+    google.protobuf.Timestamp updated_at = 9;
+    int32 version = 10;          // bumps on every save, for caches
+}
+
+message ListKitsRequest {
+    string network_id = 1;
+    bool include_contents = 2;
+}
+
+message ListKitsResponse {
+    repeated Kit kits = 1;
+}
+
+message GetKitRequest {
+    string network_id = 1;
+    string name = 2;
+}
+
+message SaveKitRequest {
+    Kit kit = 1;                 // upsert by (network_id, name)
+}
+
+message DeleteKitRequest {
+    string network_id = 1;
+    string name = 2;
 }
