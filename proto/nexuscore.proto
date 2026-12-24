@@ -334,6 +334,11 @@ service NexusService {
     rpc SyncFtbTeams(SyncFtbTeamsRequest) returns (SyncFtbTeamsResponse);
     rpc ListFtbTeams(ListFtbTeamsRequest) returns (ListFtbTeamsResponse);
     rpc GetPlayerFtbTeams(GetPlayerFtbTeamsRequest) returns (GetPlayerFtbTeamsResponse);
+    // Physical coins: servers with a coin mod (Lightman's Currency) report its coin values and
+    // minting; staff see the reports and the flow of coins in and out of balances.
+    rpc ReportCoinSetup(ReportCoinSetupRequest) returns (Empty);
+    rpc ListCoinSetups(ListCoinSetupsRequest) returns (ListCoinSetupsResponse);
+    rpc GetCoinFlow(GetCoinFlowRequest) returns (GetCoinFlowResponse);
 
     // --- Server groups ---
     rpc ListServerGroups(ListServerGroupsRequest) returns (ListServerGroupsResponse);
@@ -5682,4 +5687,77 @@ message GetPlayerFtbTeamsRequest {
 message GetPlayerFtbTeamsResponse {
     repeated FtbTeam teams = 1;  // at most one per server
     string current_server = 2;   // where the player is now, "" when offline
+}
+
+// --- Physical coin mods ---
+
+message CoinSetupCoin {
+    string item = 1;          // registry id, e.g. lightmanscurrency:coin_gold
+    int64 value = 2;          // in the chain's smallest coin (copper for Lightman's main chain)
+    bool side_chain = 3;      // a pile or block, not a plain coin
+    bool mintable = 4;        // the Coin Mint makes it from ingots on this server
+}
+
+message CoinSetupChain {
+    string chain = 1;         // "main", "emeralds", ...
+    repeated CoinSetupCoin coins = 2;
+}
+
+message CoinSetup {
+    string network_id = 1;
+    string server_name = 2;
+    string mod = 3;           // "lightmanscurrency"
+    string mod_version = 4;
+    repeated CoinSetupChain chains = 5;
+    bool minting_enabled = 6; // the Coin Mint can turn ingots into coins
+    bool mint_craftable = 7;  // players can craft a Coin Mint
+    google.protobuf.Timestamp reported_at = 8;
+}
+
+message ReportCoinSetupRequest {
+    CoinSetup setup = 1;
+}
+
+message ListCoinSetupsRequest {
+    string network_id = 1;    // "" = every network
+}
+
+message ListCoinSetupsResponse {
+    repeated CoinSetup setups = 1;
+}
+
+message GetCoinFlowRequest {
+    string currency_code = 1;
+    int32 days = 2;           // 1-90, default 14
+    string server_name = 3;   // "" = every server
+}
+
+message CoinFlowDay {
+    string day = 1;           // YYYY-MM-DD (UTC)
+    double deposited = 2;
+    double withdrawn = 3;
+}
+
+message CoinFlowServer {
+    string server_name = 1;
+    double deposited = 2;
+    double withdrawn = 3;
+    int32 deposits = 4;
+    int32 withdrawals = 5;
+}
+
+message CoinFlowPlayer {
+    string player_uuid = 1;
+    string player_name = 2;
+    double deposited = 3;
+    double withdrawn = 4;
+    int32 deposits = 5;
+}
+
+message GetCoinFlowResponse {
+    repeated CoinFlowDay days = 1;
+    repeated CoinFlowServer servers = 2;
+    repeated CoinFlowPlayer top_depositors = 3;  // most deposited in the period, at most 20
+    double deposited = 4;
+    double withdrawn = 5;
 }
