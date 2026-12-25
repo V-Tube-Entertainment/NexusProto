@@ -947,6 +947,12 @@ service NexusService {
     rpc WithdrawTournamentTeam(WithdrawTournamentTeamRequest) returns (ListTournamentTeamsResponse);
     rpc ListTournamentTeams(ListTournamentTeamsRequest) returns (ListTournamentTeamsResponse);
     rpc ListPlayerTournaments(ListPlayerTournamentsRequest) returns (ListPlayerTournamentsResponse);
+    // Saved teams: kept across tournaments with their tournament record.
+    // Player errors come back as FAILED_PRECONDITION with a message.
+    rpc ListSavedTeams(ListSavedTeamsRequest) returns (ListSavedTeamsResponse);
+    rpc GetSavedTeam(GetSavedTeamRequest) returns (SavedTeam);
+    rpc CreateSavedTeam(CreateSavedTeamRequest) returns (SavedTeam);
+    rpc UpdateSavedTeam(UpdateSavedTeamRequest) returns (SavedTeam);
     // Extra words refused in player-chosen names, per network.
     rpc GetNameFilterWords(GetNameFilterWordsRequest) returns (NameFilterWords);
     rpc SetNameFilterWords(NameFilterWords) returns (NameFilterWords);
@@ -6089,11 +6095,13 @@ message MinigameStat {
     string player_uuid = 4;
     string player_name = 5;
     int32 rank = 6;                // leaderboards only
+    string mode = 7;               // casual, tournament, or "" when both are added together
 }
 
 message GetPlayerMinigameStatsRequest {
     string network_id = 1;         // "" = every network
     string player_uuid = 2;
+    string mode = 3;               // casual, tournament; "" = both added together
 }
 message GetPlayerMinigameStatsResponse { repeated MinigameStat stats = 1; }
 
@@ -6102,10 +6110,14 @@ message ListMinigameLeaderboardRequest {
     string game_id = 2;
     string stat = 3;               // "wins", "games", "kills", ...
     int32 limit = 4;               // default 50, max 500
+    string mode = 5;               // casual, tournament; "" = both added together
 }
 message ListMinigameLeaderboardResponse { repeated MinigameStat entries = 1; }
 
-message ListMinigameStatKeysRequest { string network_id = 1; }
+message ListMinigameStatKeysRequest {
+    string network_id = 1;
+    string mode = 2;               // casual, tournament; "" = both
+}
 message MinigameStatKeys {
     string game_id = 1;
     repeated string stats = 2;
@@ -6129,6 +6141,8 @@ message TournamentTeam {
     string status = 7;             // FORMING, ENTERED
     repeated TournamentTeamMember members = 8;
     int32 placement = 9;
+    int64 saved_team_id = 10;      // the saved team it came from (0 = none)
+    int64 party_id = 11;           // the Nexus party made at the start (0 = none)
 }
 
 message TournamentRegistration {
@@ -6151,7 +6165,8 @@ message SignUpForTournamentRequest {
     string player_uuid = 2;
     string player_name = 3;
     string team_name = 4;          // team tournaments
-    repeated string invitees = 5;  // usernames to invite
+    repeated string invitees = 5;  // usernames to invite; with saved_team_id: which members to bring ("" = all that fit)
+    int64 saved_team_id = 6;       // sign up a saved team (the player must be its captain): its name and members, already accepted
 }
 
 message InviteTournamentTeammatesRequest {
@@ -6239,6 +6254,89 @@ message GetNameFilterWordsRequest { string network_id = 1; }
 message NameFilterWords {
     string network_id = 1;
     repeated string words = 2;
+}
+
+// --- saved teams ---
+// A saved team lasts across tournaments and keeps its tournament record.
+
+message SavedTeamMember {
+    string player_uuid = 1;
+    string player_name = 2;
+    string role = 3;               // CAPTAIN, MEMBER
+    string status = 4;             // ACCEPTED, INVITED
+}
+
+message SavedTeamRecord {
+    int32 tournaments = 1;         // finished tournaments entered
+    int32 wins = 2;                // tournaments won
+    int32 podiums = 3;             // finished in the top 3
+    int32 match_wins = 4;
+    int32 match_losses = 5;
+}
+
+message SavedTeamEntry {
+    int64 tournament_id = 1;
+    string tournament_name = 2;
+    string status = 3;             // the tournament's status
+    int32 placement = 4;
+    int32 match_wins = 5;
+    int32 match_losses = 6;
+    google.protobuf.Timestamp started_at = 7;
+    int64 team_reg_id = 8;
+}
+
+message SavedTeam {
+    int64 id = 1;
+    string network_id = 2;
+    string name = 3;
+    string captain_uuid = 4;
+    repeated SavedTeamMember members = 5;
+    SavedTeamRecord record = 6;
+    google.protobuf.Timestamp created_at = 7;
+    bool disbanded = 8;
+    repeated SavedTeamEntry history = 9;   // GetSavedTeam only
+}
+
+message ListSavedTeamsRequest {
+    string network_id = 1;
+    string player_uuid = 2;        // set: this player's teams (and their invites)
+    string query = 3;              // name contains
+    int32 limit = 4;
+    int32 offset = 5;
+    bool include_disbanded = 6;
+}
+message ListSavedTeamsResponse {
+    repeated SavedTeam teams = 1;
+    repeated SavedTeam invites = 2;  // with player_uuid: teams inviting the player
+    int32 total = 3;
+}
+
+message GetSavedTeamRequest {
+    int64 id = 1;
+    bool include_pending = 2;      // invited members too
+}
+
+message CreateSavedTeamRequest {
+    string network_id = 1;
+    string player_uuid = 2;        // the captain
+    string player_name = 3;
+    string name = 4;
+    repeated string invitees = 5;  // usernames
+}
+
+// One change to a saved team. Players act on their own team (the captain for
+// invite, remove, rename, captain and disband); staff (needs
+// tournament.manage) may do anything to any team.
+message UpdateSavedTeamRequest {
+    int64 team_id = 1;
+    string action = 2;             // invite, accept, decline, leave, remove, rename, captain, disband
+    string player_uuid = 3;        // who is acting
+    string player_name = 4;
+    bool staff = 5;
+    repeated string usernames = 6; // invite
+    string target_uuid = 7;        // remove, captain (or target_name)
+    string target_name = 8;
+    string name = 9;               // rename
 }
 
 message GetTournamentHeatsResponse {
