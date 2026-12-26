@@ -5842,6 +5842,12 @@ message GameCapacity {
     repeated string maps = 3;
     int32 min_players = 4;
     int32 max_players = 5;       // per match
+    // The game's team layout, for Core's ready-made queues (0 = not reported).
+    int32 min_teams = 6;
+    int32 max_teams = 7;
+    int32 min_team_size = 8;
+    int32 max_team_size = 9;
+    string display_name = 10;
 }
 
 message GameServer {
@@ -6272,6 +6278,7 @@ message SavedTeamRecord {
     int32 podiums = 3;             // finished in the top 3
     int32 match_wins = 4;
     int32 match_losses = 5;
+    string game_id = 6;            // in SavedTeam.games: the game; "" in the overall record
 }
 
 message SavedTeamEntry {
@@ -6283,6 +6290,7 @@ message SavedTeamEntry {
     int32 match_losses = 6;
     google.protobuf.Timestamp started_at = 7;
     int64 team_reg_id = 8;
+    string game_id = 9;            // the tournament's game ("" when it names none)
 }
 
 message SavedTeam {
@@ -6295,6 +6303,7 @@ message SavedTeam {
     google.protobuf.Timestamp created_at = 7;
     bool disbanded = 8;
     repeated SavedTeamEntry history = 9;   // GetSavedTeam only
+    repeated SavedTeamRecord games = 10;   // the record per game, most played first
 }
 
 message ListSavedTeamsRequest {
