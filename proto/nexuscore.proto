@@ -169,6 +169,8 @@ service NexusService {
     rpc GetTicket(GetTicketRequest) returns (Ticket);
     rpc ListTickets(ListTicketsRequest) returns (ListTicketsResponse);
     rpc AddTicketMessage(AddTicketMessageRequest) returns (TicketMessage);
+    // Adds a SYSTEM line with where the player is (server, world, position, running match).
+    rpc AddTicketLocation(AddTicketLocationRequest) returns (TicketMessage);
     rpc ListTicketMessages(ListTicketMessagesRequest) returns (ListTicketMessagesResponse);
     rpc AssignTicket(AssignTicketRequest) returns (Ticket);
     rpc SetTicketPriority(SetTicketPriorityRequest) returns (Ticket);
@@ -791,6 +793,8 @@ service NexusService {
     rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
     rpc MarkNotificationRead(MarkNotifReadRequest) returns (Empty);
     rpc MarkAllNotificationsRead(MarkAllNotifReadRequest) returns (Empty);
+    // Records that notifications were shown to the player in game (not the same as read).
+    rpc MarkNotificationsDeliveredInGame(MarkNotificationsDeliveredInGameRequest) returns (Empty);
     rpc GetUnreadCount(GetUnreadCountRequest) returns (UnreadCountResponse);
 
     // --- Tasks ---
@@ -1931,6 +1935,9 @@ message CreateTicketRequest {
 
 message GetTicketRequest {
     int32 id = 1;
+    // Who is looking. When set and viewer_staff is false, only the ticket's creator may see it.
+    string viewer_uuid = 2;
+    bool viewer_staff = 3;
 }
 
 message ListTicketsRequest {
@@ -1970,6 +1977,23 @@ message SetTicketPriorityRequest {
 message CloseTicketRequest {
     int32 ticket_id = 1;
     string closed_by_uuid = 2;
+    // True when the closer is staff. Otherwise closed_by_uuid must be the ticket's creator.
+    bool closed_by_staff = 3;
+}
+
+message AddTicketLocationRequest {
+    int32 ticket_id = 1;
+    string player_uuid = 2;
+    string player_name = 3;
+    string network_id = 4;
+    string server_name = 5;
+    string world = 6;
+    double x = 7;
+    double y = 8;
+    double z = 9;
+    // False when the platform can't tell the position (proxies): only the server is recorded.
+    bool has_position = 10;
+    bool staff = 11;
 }
 
 message ReopenTicketRequest {
@@ -1984,6 +2008,8 @@ message SetTicketCategoryRequest {
 // --- Ticket Messages ---
 message ListTicketMessagesRequest {
     int32 ticket_id = 1;
+    string viewer_uuid = 2;
+    bool viewer_staff = 3;
 }
 
 message ListTicketMessagesResponse {
@@ -3245,7 +3271,8 @@ message CheckTransactionLimitResponse { bool allowed = 1; double remaining = 2; 
 // --- Notifications ---
 message GetNotifPrefsRequest { string staff_uuid = 1; }
 message UpdateNotifPrefsRequest { NotificationPreferences preferences = 1; }
-message ListNotificationsRequest { string recipient_uuid = 1; bool unread_only = 2; int32 page_size = 3; string page_token = 4; }
+message ListNotificationsRequest { string recipient_uuid = 1; bool unread_only = 2; int32 page_size = 3; string page_token = 4; bool undelivered_in_game = 5; }
+message MarkNotificationsDeliveredInGameRequest { string recipient_uuid = 1; repeated int64 ids = 2; }
 message ListNotificationsResponse { repeated Notification notifications = 1; string next_page_token = 2; }
 message MarkNotifReadRequest { int64 notification_id = 1; }
 message MarkAllNotifReadRequest { string recipient_uuid = 1; }
