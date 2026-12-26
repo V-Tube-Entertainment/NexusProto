@@ -40,6 +40,8 @@ message PermissionGroup {
     string description = 5;
     int32 parent_group_id = 6;
     int32 priority = 7;
+    // Networks this group's members may manage on the dashboard; empty = all.
+    repeated string allowed_networks = 8;
 }
 
 message StaffAccount {
@@ -1276,6 +1278,9 @@ message StaffActivityLogEntry {
 message EffectivePermissions {
     repeated string granted = 1;
     repeated string denied = 2;
+    // The networks this staff member may manage (from the nearest group in
+    // their chain that has a list); empty = every network.
+    repeated string allowed_networks = 3;
 }
 
 message ContributorRole {

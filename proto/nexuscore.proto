@@ -233,6 +233,8 @@ service NexusService {
 
     // --- Effective Permissions ---
     rpc GetEffectivePermissions(GetEffectivePermissionsRequest) returns (EffectivePermissions);
+    // Limit a staff group to some networks (empty list = every network).
+    rpc SetPermissionGroupNetworks(SetPermissionGroupNetworksRequest) returns (PermissionGroup);
 
     // --- Permission Registry ---
     rpc ListPermissionRegistry(ListPermissionRegistryRequest) returns (ListPermissionRegistryResponse);
@@ -2230,6 +2232,11 @@ message UpdatePermissionGroupRequest {
     string description = 4;
     int32 parent_group_id = 5;
     int32 priority = 6;
+}
+
+message SetPermissionGroupNetworksRequest {
+    int32 group_id = 1;
+    repeated string network_ids = 2;
 }
 
 message DeletePermissionGroupRequest {
