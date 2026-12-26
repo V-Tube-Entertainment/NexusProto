@@ -171,6 +171,10 @@ service NexusService {
     rpc AddTicketMessage(AddTicketMessageRequest) returns (TicketMessage);
     // Adds a SYSTEM line with where the player is (server, world, position, running match).
     rpc AddTicketLocation(AddTicketLocationRequest) returns (TicketMessage);
+    // Default assignee per server (server_name "" = the whole network's default).
+    rpc ListTicketServerRoutes(ListTicketServerRoutesRequest) returns (ListTicketServerRoutesResponse);
+    rpc SetTicketServerRoute(TicketServerRoute) returns (TicketServerRoute);
+    rpc DeleteTicketServerRoute(DeleteTicketServerRouteRequest) returns (Empty);
     rpc ListTicketMessages(ListTicketMessagesRequest) returns (ListTicketMessagesResponse);
     rpc AssignTicket(AssignTicketRequest) returns (Ticket);
     rpc SetTicketPriority(SetTicketPriorityRequest) returns (Ticket);
@@ -1948,6 +1952,12 @@ message ListTicketsRequest {
     int32 page_size = 5;
     string page_token = 6;
     int32 category_id = 7;
+    string server_name = 8;
+    // Staff limited to some networks or servers: only tickets from a network in
+    // scope_networks or a server in scope_servers. scoped with both empty = none.
+    bool scoped = 9;
+    repeated string scope_networks = 10;
+    repeated string scope_servers = 11;
 }
 
 message ListTicketsResponse {
@@ -1995,6 +2005,17 @@ message AddTicketLocationRequest {
     bool has_position = 10;
     bool staff = 11;
 }
+
+message TicketServerRoute {
+    string network_id = 1;
+    string server_name = 2;
+    string assignee_uuid = 3;
+    string assignee_name = 4;
+}
+
+message ListTicketServerRoutesRequest { string network_id = 1; }
+message ListTicketServerRoutesResponse { repeated TicketServerRoute routes = 1; }
+message DeleteTicketServerRouteRequest { string network_id = 1; string server_name = 2; }
 
 message ReopenTicketRequest {
     int32 ticket_id = 1;
