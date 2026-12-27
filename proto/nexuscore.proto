@@ -175,6 +175,14 @@ service NexusService {
     rpc ListTicketServerRoutes(ListTicketServerRoutesRequest) returns (ListTicketServerRoutesResponse);
     rpc SetTicketServerRoute(TicketServerRoute) returns (TicketServerRoute);
     rpc DeleteTicketServerRoute(DeleteTicketServerRouteRequest) returns (Empty);
+    // Known issues: a public list of bugs staff know about, linked to the tickets that reported them.
+    rpc ListKnownIssues(ListKnownIssuesRequest) returns (ListKnownIssuesResponse);
+    rpc GetKnownIssue(GetKnownIssueRequest) returns (KnownIssue);
+    rpc SaveKnownIssue(SaveKnownIssueRequest) returns (KnownIssue);
+    rpc DeleteKnownIssue(DeleteKnownIssueRequest) returns (Empty);
+    rpc VoteKnownIssue(VoteKnownIssueRequest) returns (KnownIssue);
+    rpc LinkKnownIssueTicket(LinkKnownIssueTicketRequest) returns (Empty);
+    rpc ListKnownIssueTickets(ListKnownIssueTicketsRequest) returns (ListKnownIssueTicketsResponse);
     rpc ListTicketMessages(ListTicketMessagesRequest) returns (ListTicketMessagesResponse);
     rpc AssignTicket(AssignTicketRequest) returns (Ticket);
     rpc SetTicketPriority(SetTicketPriorityRequest) returns (Ticket);
@@ -2020,6 +2028,48 @@ message TicketServerRoute {
 message ListTicketServerRoutesRequest { string network_id = 1; }
 message ListTicketServerRoutesResponse { repeated TicketServerRoute routes = 1; }
 message DeleteTicketServerRouteRequest { string network_id = 1; string server_name = 2; }
+
+// --- Known issues ---
+// status: OPEN, INVESTIGATING, FIX_COMING, FIXED, WONT_FIX. severity: MINOR, MAJOR, CRITICAL.
+// network_id "" = every network; server_name "" = every server of the network.
+message KnownIssue {
+    int64 id = 1;
+    string title = 2;
+    string description = 3;
+    string workaround = 4;
+    string status = 5;
+    string severity = 6;
+    string network_id = 7;
+    string server_name = 8;
+    bool internal = 9;           // staff only: never on the public page
+    string changelog_url = 10;   // the changelog entry that fixed it
+    int32 votes = 11;            // players who pressed "I have this too"
+    int32 ticket_count = 12;
+    bool voted = 13;             // the request's viewer_uuid has voted
+    string created_by = 14;
+    google.protobuf.Timestamp created_at = 15;
+    google.protobuf.Timestamp updated_at = 16;
+    google.protobuf.Timestamp fixed_at = 17;
+}
+message ListKnownIssuesRequest {
+    bool include_internal = 1;
+    string network_id = 2;        // that network's issues plus every-network ones
+    bool open_only = 3;           // not FIXED / WONT_FIX
+    string viewer_uuid = 4;       // fills KnownIssue.voted
+    int32 ticket_id = 5;          // only the issue this ticket is linked to
+    int32 fixed_within_days = 6;  // with open_only: also issues fixed in the last N days
+    repeated string scope_networks = 7; // when set: only these networks (plus every-network issues)
+}
+message ListKnownIssuesResponse { repeated KnownIssue issues = 1; }
+message GetKnownIssueRequest { int64 id = 1; string viewer_uuid = 2; bool include_internal = 3; }
+// id 0 creates. Setting status FIXED tells the players on linked tickets and the voters.
+message SaveKnownIssueRequest { KnownIssue issue = 1; string actor_name = 2; }
+message DeleteKnownIssueRequest { int64 id = 1; }
+message VoteKnownIssueRequest { int64 id = 1; string player_uuid = 2; bool vote = 3; }
+// A ticket belongs to at most one issue; linking moves it. unlink removes it.
+message LinkKnownIssueTicketRequest { int64 issue_id = 1; int32 ticket_id = 2; bool unlink = 3; }
+message ListKnownIssueTicketsRequest { int64 issue_id = 1; }
+message ListKnownIssueTicketsResponse { repeated Ticket tickets = 1; }
 
 message ReopenTicketRequest {
     int32 ticket_id = 1;
