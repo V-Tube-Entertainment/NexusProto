@@ -183,6 +183,11 @@ service NexusService {
     rpc VoteKnownIssue(VoteKnownIssueRequest) returns (KnownIssue);
     rpc LinkKnownIssueTicket(LinkKnownIssueTicketRequest) returns (Empty);
     rpc ListKnownIssueTickets(ListKnownIssueTicketsRequest) returns (ListKnownIssueTicketsResponse);
+    rpc ListKnownIssueUpdates(ListKnownIssueUpdatesRequest) returns (ListKnownIssueUpdatesResponse);
+    rpc AddKnownIssueUpdate(AddKnownIssueUpdateRequest) returns (KnownIssueUpdate);
+    // Open issues that look like the given text (a ticket subject), best match first.
+    rpc SuggestKnownIssues(SuggestKnownIssuesRequest) returns (ListKnownIssuesResponse);
+    rpc GetKnownIssueStats(GetKnownIssueStatsRequest) returns (KnownIssueStats);
     rpc ListTicketMessages(ListTicketMessagesRequest) returns (ListTicketMessagesResponse);
     rpc AssignTicket(AssignTicketRequest) returns (Ticket);
     rpc SetTicketPriority(SetTicketPriorityRequest) returns (Ticket);
@@ -2050,6 +2055,50 @@ message KnownIssue {
     google.protobuf.Timestamp created_at = 15;
     google.protobuf.Timestamp updated_at = 16;
     google.protobuf.Timestamp fixed_at = 17;
+    string assignee_uuid = 18;        // staff member looking after it (as tickets store staff)
+    string assignee_name = 19;
+    string target = 20;               // when a fix is expected: a version or a date, free text
+    string affected_versions = 21;    // modpack / client versions it happens on, free text
+    string fixed_in_version = 22;
+    google.protobuf.Timestamp reported_again_at = 23; // a ticket newer than the fix was linked
+    bool banner = 24;                 // also shown as a banner on the status page and site
+}
+// A post on an issue: a public update players see, an internal staff note, or
+// a status change (status_from/status_to set, body may be empty).
+message KnownIssueUpdate {
+    int64 id = 1;
+    int64 issue_id = 2;
+    string body = 3;
+    bool internal = 4;
+    string author_name = 5;
+    string status_from = 6;
+    string status_to = 7;
+    google.protobuf.Timestamp created_at = 8;
+}
+message ListKnownIssueUpdatesRequest { int64 issue_id = 1; bool include_internal = 2; }
+message ListKnownIssueUpdatesResponse { repeated KnownIssueUpdate updates = 1; }
+// A public update notifies the issue's reporters and voters.
+message AddKnownIssueUpdateRequest { int64 issue_id = 1; string body = 2; bool internal = 3; string author_name = 4; }
+message SuggestKnownIssuesRequest {
+    string text = 1;
+    string network_id = 2;
+    string server_name = 3;
+    bool include_internal = 4;
+    int32 limit = 5;
+    string viewer_uuid = 6;
+}
+message GetKnownIssueStatsRequest { string network_id = 1; repeated string scope_networks = 2; }
+message KnownIssueStats {
+    int32 open_minor = 1;
+    int32 open_major = 2;
+    int32 open_critical = 3;
+    int32 fixed_last_30_days = 4;
+    double avg_hours_to_fix = 5;      // issues fixed in the last 90 days
+    int32 votes = 6;                  // "I have this too" on open issues
+    int32 linked_tickets = 7;         // tickets linked to open issues
+    int32 reported_again = 8;
+    int32 unassigned_open = 9;
+    repeated KnownIssue most_voted = 10;
 }
 message ListKnownIssuesRequest {
     bool include_internal = 1;
@@ -2059,6 +2108,9 @@ message ListKnownIssuesRequest {
     int32 ticket_id = 5;          // only the issue this ticket is linked to
     int32 fixed_within_days = 6;  // with open_only: also issues fixed in the last N days
     repeated string scope_networks = 7; // when set: only these networks (plus every-network issues)
+    string changelog_url = 8;     // only issues fixed by this changelog entry
+    string assignee_uuid = 9;
+    bool banner_only = 10;        // open public issues to show as a banner (banner set, or critical)
 }
 message ListKnownIssuesResponse { repeated KnownIssue issues = 1; }
 message GetKnownIssueRequest { int64 id = 1; string viewer_uuid = 2; bool include_internal = 3; }
